@@ -89,6 +89,49 @@ service from a Render cron job (Option D).
 > `PUBLIC_BASE_URL` to the canonical HTTPS URL so links and preview tokens in
 > briefings point at the right host.
 
+### Start command (all Render options)
+
+Set this as the service's **Start Command**:
+
+```bash
+bash scripts/entrypoint.sh
+```
+
+That is the only command you need. The script:
+
+* resolves `uvicorn` from `.venv/bin` (Docker image) or `PATH` (native runtime)
+* binds to Render's `$PORT` and honours `WEB_CONCURRENCY`
+* turns a Render Postgres add-on's `postgres://` URL into the `psycopg3` form
+  SQLAlchemy accepts
+* derives `PUBLIC_BASE_URL` from `RENDER_EXTERNAL_URL` when it is not set
+* enables `--proxy-headers` with `--forwarded-allow-ips` for Render's proxy, so
+  client IPs (used by login rate limiting) are real
+* disables the in-process scheduler automatically if you raise the worker count
+
+If you prefer not to use a script, the equivalent literal command is:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+```
+
+Use `"*"` only on Render, where the service is not directly internet-facing;
+everywhere else pin the proxy address. Do not run the literal command with more
+than one worker while `ENABLE_SCHEDULER=true` — each worker would start its own
+scheduler and deliver duplicate briefings.
+
+**Native Python runtime instead of Docker.** Create the service as a Python web
+service rather than a Docker one, with:
+
+| Field | Value |
+| --- | --- |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `bash scripts/entrypoint.sh` |
+| Health check path | `/healthz` |
+
+Set `PYTHON_VERSION=3.12.6` (or commit a `runtime.txt` containing
+`python-3.12.6`) so `zoneinfo` has the tz database it needs; the Docker image
+installs `tzdata` explicitly for the same reason.
+
 ### Option C — Railway / Fly.io / VPS
 
 * Build: `pip install -r requirements.txt`

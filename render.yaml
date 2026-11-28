@@ -14,6 +14,13 @@ services:
     name: western-heights-news
     runtime: docker
     dockerfilePath: ./Dockerfile
+    # Start command. Omit this to use the Dockerfile CMD, which is identical.
+    # The entrypoint resolves uvicorn from .venv or PATH, normalises a
+    # postgres:// DATABASE_URL from a Render add-on, derives PUBLIC_BASE_URL
+    # from RENDER_EXTERNAL_URL, binds to $PORT and sets forwarded-IP handling
+    # for the proxy. If you switch the service to Render's native Python
+    # runtime instead of Docker, this same command is the correct start command.
+    dockerCommand: bash scripts/entrypoint.sh
     plan: starter            # the free plan sleeps and cannot run a scheduler
     region: frankfurt        # closest low-latency region to Malawi on Render
     healthCheckPath: /healthz

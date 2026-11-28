@@ -55,12 +55,26 @@ FORMAT → DISTRIBUTE → LOG
 - **Secure by default** — scrypt password hashing, server-side sessions with
   revocation, CSRF on every state change, role-based access (admin / editor /
   viewer), login throttling and lockout, CSP and security headers, audit log.
-- **84 automated tests** covering scoring, dedupe, extraction, scheduling,
+- **85 automated tests** covering scoring, dedupe, extraction, scheduling,
   auth/CSRF/RBAC, real SMTP acceptance, mocked WhatsApp Graph API, pipeline
   idempotency, restart recovery, CSV exports, preview tokens, automation-token
   revocation, rate limiting, backups and a full end-to-end pipeline.
 
 ---
+
+## Start command
+
+Any host — Render, Railway, Fly.io, a VPS, Docker — starts the service with:
+
+```bash
+bash scripts/entrypoint.sh
+```
+
+It resolves `uvicorn` from `.venv` or `PATH`, binds to `$PORT`, normalises a
+`postgres://` URL for SQLAlchemy, derives `PUBLIC_BASE_URL` from
+`RENDER_EXTERNAL_URL`, and handles proxy headers. See
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the Render service type, plan and
+disk settings.
 
 ## Quick start (local)
 
@@ -135,7 +149,7 @@ templates/             Jinja2 dashboard + responsive email templates
 static/                CSS design system and vanilla JS (CSP-safe)
 scripts/               backup_db.py, verify_delivery.py, run_cycle.py,
                        seed_demo.py, entrypoint.sh
-tests/                 84 automated tests (incl. full-pipeline end-to-end)
+tests/                 85 automated tests (incl. full-pipeline end-to-end)
 docs/                  ARCHITECTURE.md, DEPLOYMENT.md, OPERATIONS.md
 ```
 

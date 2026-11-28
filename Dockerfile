@@ -35,4 +35,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=60s --timeout=10s --start-period=30s --retries=3 \
     CMD curl -fsS "http://127.0.0.1:${PORT:-8000}/healthz" || exit 1
 
+# Same start command as the Render native runtime (see render.yaml / Procfile):
+# the entrypoint resolves uvicorn from .venv or PATH, so one command works for
+# Docker, Render's Python runtime and a plain pip install.
 CMD ["bash", "scripts/entrypoint.sh"]

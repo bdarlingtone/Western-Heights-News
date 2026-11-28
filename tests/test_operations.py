@@ -350,3 +350,43 @@ def test_trigger_endpoints_get_long_request_timeout():
     source = __import__("inspect").getsource(main_module.request_guard)
     assert "LONG_REQUEST_TIMEOUT_SECONDS" in source
     assert "/api/v1/trigger/" in source
+
+
+def test_start_command_works_on_a_native_runtime_without_venv():
+    """Render's native Python runtime has no .venv; the entrypoint must still start."""
+    import subprocess
+    import tempfile
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parent.parent
+    script = (repo / "scripts" / "entrypoint.sh").read_text()
+    assert ".venv/bin/uvicorn" in script and "command -v uvicorn" in script
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "scripts").mkdir()
+        (root / "scripts" / "entrypoint.sh").write_text(script)
+        (root / "app").mkdir()
+        (root / "app" / "__init__.py").write_text("")
+        # A fake uvicorn on PATH records its arguments and exits cleanly.
+        fake = root / "uvicorn"
+        fake.write_text('#!/bin/sh\necho "ARGS:$@"\n')
+        fake.chmod(0o755)
+        assert not (root / ".venv").exists()
+        completed = subprocess.run(
+            ["bash", "scripts/entrypoint.sh"],
+            cwd=root,
+            env={
+                "PATH": f"{root}:/usr/bin:/bin",
+                "PORT": "8123",
+                "SECRET_KEY": "k" * 40,
+                "WEB_CONCURRENCY": "1",
+            },
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    assert completed.returncode == 0, completed.stderr
+    assert "ARGS:app.main:app" in completed.stdout
+    assert "--port 8123" in completed.stdout
+    assert "--proxy-headers" in completed.stdout

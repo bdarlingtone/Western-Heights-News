@@ -36,7 +36,23 @@ if [ "${WEB_CONCURRENCY:-1}" -gt 1 ]; then
   export ENABLE_SCHEDULER=false
 fi
 
-exec .venv/bin/uvicorn app.main:app \
+# Resolve the uvicorn binary for whichever install this is:
+#   * Docker image  — /app/.venv/bin/uvicorn
+#   * Render native — /opt/render/project/src/.venv/bin/uvicorn (venv on PATH)
+#   * pip install   — /usr/local/bin/uvicorn
+# Hard-coding .venv/bin/uvicorn breaks native Python runtimes.
+if [ -x ".venv/bin/uvicorn" ]; then
+  UVICORN=".venv/bin/uvicorn"
+elif command -v uvicorn >/dev/null 2>&1; then
+  UVICORN="$(command -v uvicorn)"
+else
+  echo "ERROR: uvicorn not found. Run 'pip install -r requirements.txt' first." >&2
+  exit 1
+fi
+
+echo "Starting Western Heights News on port ${PORT} with ${WORKERS} worker(s) using ${UVICORN}" >&2
+
+exec "$UVICORN" app.main:app \
   --host 0.0.0.0 \
   --port "$PORT" \
   --workers "$WORKERS" \
