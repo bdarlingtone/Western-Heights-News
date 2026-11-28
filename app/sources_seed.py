@@ -64,6 +64,23 @@ BUILTIN_SOURCES: list[dict] = [
     {"name": "TechMoran", "feed_url": "https://techmoran.com/feed/", "website_url": "https://techmoran.com/", "category": "africa", "region": "Africa", "credibility": 70},
     {"name": "Ventureburn", "feed_url": "https://ventureburn.com/feed/", "website_url": "https://ventureburn.com/", "category": "africa", "region": "Africa", "credibility": 74},
     {"name": "Gizmodo Africa", "feed_url": "https://gizmodo.com/feed", "website_url": "https://gizmodo.com/", "category": "emerging", "region": "Global", "credibility": 76},
+
+    # --- Southern & East African country desks -----------------------------
+    # The brief names Malawi, Zambia, Zimbabwe, Tanzania, Mozambique, South
+    # Africa and Kenya explicitly, so each gets dedicated national feeds where
+    # the outlet publishes one. `country` drives the per-country coverage view.
+    {"name": "Nyasa Times — Malawi", "feed_url": "https://www.nyasatimes.com/feed/", "website_url": "https://www.nyasatimes.com/", "category": "africa", "region": "Africa", "country": "Malawi", "credibility": 68},
+    {"name": "Malawi Nation", "feed_url": "https://mwnation.com/feed/", "website_url": "https://mwnation.com/", "category": "africa", "region": "Africa", "country": "Malawi", "credibility": 71},
+    {"name": "Zambia Monitor", "feed_url": "https://zambiamonitor.com/feed/", "website_url": "https://zambiamonitor.com/", "category": "africa", "region": "Africa", "country": "Zambia", "credibility": 64},
+    {"name": "Lusaka Times — Technology", "feed_url": "https://www.lusakatimes.com/feed/", "website_url": "https://www.lusakatimes.com/", "category": "africa", "region": "Africa", "country": "Zambia", "credibility": 66},
+    {"name": "Techzim — Zimbabwe", "feed_url": "https://www.techzim.co.zw/feed/", "website_url": "https://www.techzim.co.zw/", "category": "africa", "region": "Africa", "country": "Zimbabwe", "credibility": 76},
+    {"name": "The Herald — Zimbabwe Business", "feed_url": "https://www.herald.co.zw/feed/", "website_url": "https://www.herald.co.zw/", "category": "africa", "region": "Africa", "country": "Zimbabwe", "credibility": 67},
+    {"name": "Tanzania Tech", "feed_url": "https://tanzaniatech.com/feed/", "website_url": "https://tanzaniatech.com/", "category": "africa", "region": "Africa", "country": "Tanzania", "credibility": 62},
+    {"name": "The Citizen — Tanzania", "feed_url": "https://www.thecitizen.co.tz/feed/", "website_url": "https://www.thecitizen.co.tz/", "category": "africa", "region": "Africa", "country": "Tanzania", "credibility": 72},
+    {"name": "Notícias — Mozambique", "feed_url": "https://www.jornalnoticias.co.mz/feed/", "website_url": "https://www.jornalnoticias.co.mz/", "category": "africa", "region": "Africa", "country": "Mozambique", "credibility": 68},
+    {"name": "MyBroadband — South Africa", "feed_url": "https://mybroadband.co.za/news/feed", "website_url": "https://mybroadband.co.za/", "category": "africa", "region": "Africa", "country": "South Africa", "credibility": 80},
+    {"name": "ITWeb — South Africa", "feed_url": "https://www.itweb.co.za/rss/news", "website_url": "https://www.itweb.co.za/", "category": "africa", "region": "Africa", "country": "South Africa", "credibility": 82},
+    {"name": "Nairobi Wire — Technology", "feed_url": "https://nairobiwire.com/feed/", "website_url": "https://nairobiwire.com/", "category": "africa", "region": "Africa", "country": "Kenya", "credibility": 70},
 ]
 
 # Additional vetted feeds discovered during source research. Each is a public
@@ -107,7 +124,7 @@ DISCOVERED_SOURCES: list[dict] = [
     # Africa
     {"name": "Africa Tech Festival", "feed_url": "https://www.africatechfestival.com/news/rss.xml", "website_url": "https://www.africatechfestival.com/", "category": "africa", "region": "Africa", "credibility": 72},
     {"name": "The Africa Report — Tech", "feed_url": "https://www.theafricareport.com/category/technology/feed/", "website_url": "https://www.theafricareport.com/category/technology/", "category": "africa", "region": "Africa", "credibility": 79},
-    {"name": "Kenya Tech News", "feed_url": "https://www.kenyatechnews.co.ke/feed/", "website_url": "https://www.kenyatechnews.co.ke/", "category": "africa", "region": "Africa", "credibility": 68},
+    {"name": "Kenya Tech News", "feed_url": "https://www.kenyatechnews.co.ke/feed/", "website_url": "https://www.kenyatechnews.co.ke/", "category": "africa", "region": "Africa", "country": "Kenya", "credibility": 68},
     {"name": "Gadgets Africa", "feed_url": "https://gadgets-africa.com/feed/", "website_url": "https://gadgets-africa.com/", "category": "africa", "region": "Africa", "credibility": 70},
     {"name": "Daily Trust — Tech (Nigeria)", "feed_url": "https://dailytrust.com/category/technology/feed/", "website_url": "https://dailytrust.com/category/technology/", "category": "africa", "region": "Africa", "credibility": 72},
 ]

@@ -250,3 +250,44 @@ def test_startup_warnings_hide_from_anonymous_pages(client):
     page = anonymous.get("/login")
     assert "Configuration needs attention" not in page.text
     anonymous.close()
+
+
+def test_african_country_desks_have_feeds_and_render(auth_client):
+    """Every country named in the brief must have at least one dedicated feed."""
+    from app.models import Source
+    from app.sources_seed import BUILTIN_SOURCES, DISCOVERED_SOURCES
+
+    required = {"Malawi", "Zambia", "Zimbabwe", "Tanzania", "Mozambique", "South Africa", "Kenya"}
+    seeded = {item.get("country") for item in (*BUILTIN_SOURCES, *DISCOVERED_SOURCES)}
+    assert required <= seeded, f"missing country desks: {required - seeded}"
+    for country in required:
+        feeds = [item for item in (*BUILTIN_SOURCES, *DISCOVERED_SOURCES) if item.get("country") == country]
+        assert feeds, country
+        for item in feeds:
+            assert item["feed_url"].startswith("https://")
+
+    from app.database import SessionLocal
+
+    with SessionLocal() as db:
+        for country in required:
+            assert db.query(Source).filter(Source.country == country).count() >= 1
+
+    page = auth_client.get("/dashboard")
+    assert "African desk coverage" in page.text
+    for country in required:
+        assert country in page.text
+
+
+def test_source_seed_has_no_duplicate_feeds_or_names():
+    from app.sources_seed import BUILTIN_SOURCES, DISCOVERED_SOURCES, resolve_feed_input
+
+    everything = (*BUILTIN_SOURCES, *DISCOVERED_SOURCES)
+    urls = [item["feed_url"] for item in everything]
+    names = [item["name"] for item in everything]
+    assert len(urls) == len(set(urls)), "duplicate feed URL in the seed"
+    assert len(names) == len(set(names)), "duplicate source name in the seed"
+    for item in everything:
+        assert item["feed_url"].startswith(("http://", "https://")), item["name"]
+        assert 0 <= float(item["credibility"]) <= 100, item["name"]
+    # Bare domains resolve to a usable feed URL rather than being silently stored
+    assert resolve_feed_input("malawi.example") == "https://malawi.example/feed/"

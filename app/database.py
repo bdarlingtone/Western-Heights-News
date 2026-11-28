@@ -91,8 +91,33 @@ def session_scope() -> Iterator[Session]:
         db.close()
 
 
+# Columns added after the first release. `create_all` never alters an existing
+# table, so SQLite databases created by an earlier build are upgraded here.
+_ADDED_COLUMNS: list[tuple[str, str, str]] = [
+    ("sources", "country", "VARCHAR(60) DEFAULT '' NOT NULL"),
+]
+
+
+def _apply_light_migrations() -> None:
+    if not engine.url.get_backend_name().startswith("sqlite"):
+        return
+    from sqlalchemy import inspect, text
+
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+    with engine.begin() as connection:
+        for table, column, ddl in _ADDED_COLUMNS:
+            if table not in existing_tables:
+                continue
+            columns = {col["name"] for col in inspector.get_columns(table)}
+            if column in columns:
+                continue
+            connection.execute(text(f'ALTER TABLE "{table}" ADD COLUMN "{column}" {ddl}'))
+
+
 def init_db() -> None:
     """Create tables that do not exist yet (Alembic-ready schema)."""
     from app import models  # noqa: F401  (register mappers)
 
     Base.metadata.create_all(bind=engine)
+    _apply_light_migrations()

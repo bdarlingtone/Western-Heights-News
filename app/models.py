@@ -123,6 +123,7 @@ class Source(Base):
     website_url: Mapped[str] = mapped_column(String(600), default="")
     category: Mapped[str] = mapped_column(String(60), default="General")
     region: Mapped[str] = mapped_column(String(40), default="Global")  # Global | Africa
+    country: Mapped[str] = mapped_column(String(60), default="")         # ISO-ish desk, e.g. Malawi
     credibility: Mapped[float] = mapped_column(Float, default=75.0)     # 0-100 editorial trust
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     is_builtin: Mapped[bool] = mapped_column(Boolean, default=False)

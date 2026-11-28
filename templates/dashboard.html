@@ -166,6 +166,22 @@
           <p class="muted tiny">No articles in the last seven days.</p>
           {% endif %}
         </div>
+
+        {% if stats.countries %}
+        <div class="divider-line"></div>
+        <p class="section-title">African desk coverage · last 7 days</p>
+        <div class="country-grid">
+          {% for row in stats.countries %}
+          <div class="country-cell">
+            <span class="country-name">{{ row.country }}</span>
+            <span class="num">{{ row.stories_7d }}</span>
+            <span class="badge {{ 'badge-sent' if row.status == 'ok' else ('badge-failed' if row.status == 'down' else 'badge-muted') }}">
+              {{ row.healthy }}/{{ row.feeds }} feeds live
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
       </div>
     </section>
   </div>

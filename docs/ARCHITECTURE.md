@@ -146,6 +146,19 @@ Retrieved text is untrusted data, never instructions:
   corpus stays warm between briefings.
 * Nightly retention cleanup at 02:15 CAT.
 
+### Source coverage
+
+`app/sources_seed.py` is the curated source registry: 57 hand-picked feeds plus
+32 additional vetted endpoints (89 total, all unique). African coverage is
+explicit rather than incidental — every country named in the brief has at
+least one dedicated national feed (Malawi ×2, Zambia ×2, Zimbabwe ×2,
+Tanzania ×2, Mozambique ×1, South Africa ×2, Kenya ×2), recorded in the
+`country` column of `sources`. The dashboard aggregates those rows into an
+"African desk coverage" panel showing stories collected per country and how
+many of that country's feeds are currently healthy. Seeding is additive: new
+feeds are inserted on boot, and existing rows only receive metadata
+(`country`) that they are missing, so operator edits are never overwritten.
+
 ### Daily digest
 
 The final slot of each local day is composed with a **"Today at a glance"**

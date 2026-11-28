@@ -241,11 +241,21 @@ async def test_source(feed_url: str) -> dict:
 
 
 def seed_sources(db: Session, builtin: list[dict]) -> int:
-    """Insert missing built-in sources. Returns how many were created."""
+    """Insert missing built-in sources and refresh metadata on existing ones."""
     created = 0
+    updated = 0
     for item in builtin:
         exists = db.scalar(select(Source).where(Source.feed_url == item["feed_url"]))
         if exists:
+            # Operators may edit names/credibility, so only fill in metadata that
+            # the curated seed knows and the row is missing (never overwrite).
+            changed = False
+            country = item.get("country", "")
+            if country and not exists.country:
+                exists.country = country
+                changed = True
+            if changed:
+                updated += 1
             continue
         db.add(
             Source(
@@ -254,13 +264,14 @@ def seed_sources(db: Session, builtin: list[dict]) -> int:
                 website_url=item.get("website_url", ""),
                 category=item.get("category", "General"),
                 region=item.get("region", "Global"),
+                country=item.get("country", ""),
                 credibility=float(item.get("credibility", 75)),
                 enabled=True,
                 is_builtin=True,
             )
         )
         created += 1
-    if created:
+    if created or updated:
         db.commit()
     return created
 

@@ -35,6 +35,7 @@ from app.services.collector import run_collection
 from app.services.composer import compose_briefing, mark_articles_used
 from app.services.extract import enrich_pending
 from app.services.preferences import get_preferences, is_due, active_slots
+from app.sources_seed import BUILTIN_SOURCES, DISCOVERED_SOURCES
 
 logger = logging.getLogger(__name__)
 
@@ -519,6 +520,41 @@ def dashboard_stats(db: Session, prefs: dict) -> dict:
 
     recent_briefings = db.scalars(select(Briefing).order_by(Briefing.id.desc()).limit(6)).all()
 
+    # Per-country desk coverage: how many stories each national desk produced in
+    # the last week, plus whether its feeds are still healthy. The brief names
+    # Malawi, Zambia, Zimbabwe, Tanzania, Mozambique, South Africa and Kenya.
+    tracked_countries = list(dict.fromkeys(
+        item["country"] for item in (*BUILTIN_SOURCES, *DISCOVERED_SOURCES) if item.get("country")
+    ))
+    country_rows = []
+    for country in tracked_countries:
+        feed_total = db.scalar(select(func.count(Source.id)).where(Source.country == country)) or 0
+        feed_healthy = (
+            db.scalar(
+                select(func.count(Source.id)).where(
+                    Source.country == country, Source.enabled.is_(True), Source.consecutive_failures < 3
+                )
+            )
+            or 0
+        )
+        stories = (
+            db.scalar(
+                select(func.count(Article.id))
+                .join(Source, Article.source_id == Source.id)
+                .where(Source.country == country, Article.fetched_at >= now - timedelta(days=7))
+            )
+            or 0
+        )
+        country_rows.append(
+            {
+                "country": country,
+                "feeds": feed_total,
+                "healthy": feed_healthy,
+                "stories_7d": stories,
+                "status": "ok" if feed_healthy else ("down" if feed_total else "missing"),
+            }
+        )
+
     return {
         "totals": {
             "articles": total_articles,
@@ -542,4 +578,5 @@ def dashboard_stats(db: Session, prefs: dict) -> dict:
         "delivery_series": delivery_series,
         "collection_series": collection_series,
         "recent_briefings": recent_briefings,
+        "countries": country_rows,
     }
