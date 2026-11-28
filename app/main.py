@@ -26,15 +26,38 @@ _startup_errors: list[str] = []
 
 
 def _startup_checks() -> None:
+    """Collect configuration problems that the operator must see in the UI."""
     _startup_errors.clear()
-    if not settings.secret_key and settings.is_production:
-        _startup_errors.append("SECRET_KEY is not set: sessions will not survive a restart.")
-    if settings.secret_key and len(settings.secret_key) < 32:
-        _startup_errors.append("SECRET_KEY is shorter than 32 characters.")
+    if not settings.secret_key:
+        if settings.is_production:
+            _startup_errors.append(
+                "SECRET_KEY is not set. Sessions are signed with an ephemeral key and will not survive a restart."
+            )
+    elif len(settings.secret_key) < 32:
+        _startup_errors.append("SECRET_KEY is shorter than 32 characters; use a 64-character random value.")
+    if settings.is_production and not settings.cookie_secure:
+        _startup_errors.append(
+            "COOKIE_SECURE is false in production. Session cookies would travel over plain HTTP; serve the app over HTTPS and set COOKIE_SECURE=true."
+        )
+    password_file = INSTANCE_DIR / "initial-admin-password.txt"
+    if password_file.exists() and settings.is_production:
+        _startup_errors.append(
+            "instance/initial-admin-password.txt still exists. Sign in, change the administrator password, then delete that file."
+        )
+    if settings.is_production and settings.admin_password and settings.admin_password.lower() in {
+        "changeme",
+        "password",
+        "testpassword123",
+        "admin",
+        "letmein",
+    }:
+        _startup_errors.append("ADMIN_PASSWORD looks like a placeholder value. Choose a unique password before going live.")
     if (settings.email_provider or "none") == "none":
         logger.warning("Email provider not configured — deliveries will be recorded as 'unconfigured'.")
     if (settings.whatsapp_provider or "none") == "none":
         logger.warning("WhatsApp provider not configured — deliveries will be recorded as 'unconfigured'.")
+    for problem in _startup_errors:
+        logger.warning("Configuration: %s", problem)
 
 
 @asynccontextmanager

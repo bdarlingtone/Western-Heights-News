@@ -114,6 +114,13 @@ def _template(request: Request, name: str, **context) -> HTMLResponse:
     context.setdefault("request", request)
     current = getattr(request.state, "user", None)
     context.setdefault("user", current)
+    if "startup_warnings" not in context:
+        try:
+            from app.main import _startup_errors
+
+            context["startup_warnings"] = list(_startup_errors) if current and current.is_admin else []
+        except Exception:  # pragma: no cover - import cycle during boot
+            context["startup_warnings"] = []
     context.setdefault("csrf_token", getattr(request.state, "csrf_token", ""))
     session = context.pop("_session", None)
     if not context.get("prefs") or "demo_data_loaded" not in context:

@@ -95,6 +95,14 @@
       {% endif %}
 
       <main class="content">
+        {% if startup_warnings %}
+        <div class="callout danger" role="status" style="margin-bottom:16px">
+          <strong>Configuration needs attention</strong>
+          <ul style="margin:6px 0 0 16px;padding:0">
+            {% for warning in startup_warnings %}<li class="tiny">{{ warning }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
         {% block content %}{% endblock %}
       </main>
 

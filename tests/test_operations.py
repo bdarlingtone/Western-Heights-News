@@ -227,3 +227,26 @@ def test_invalid_role_is_rejected(auth_client):
     assert "Unknown role" in response.text
     with SessionLocal() as db:
         assert db.get(User, target_id).role == before
+
+
+def test_startup_warnings_surface_in_admin_ui(auth_client):
+    """A production deployment with weak secrets must warn the administrator."""
+    import app.main as main_module
+
+    original = list(main_module._startup_errors)
+    try:
+        main_module._startup_errors[:] = ["SECRET_KEY is not set. Sessions are signed with an ephemeral key."]
+        page = auth_client.get("/dashboard")
+        assert "Configuration needs attention" in page.text
+        assert "SECRET_KEY is not set" in page.text
+    finally:
+        main_module._startup_errors[:] = original
+
+
+def test_startup_warnings_hide_from_anonymous_pages(client):
+    # The shared client is already authenticated; the login page redirects, so a
+    # fresh anonymous client is needed to assert the anonymous view.
+    anonymous = TestClient(client.app)
+    page = anonymous.get("/login")
+    assert "Configuration needs attention" not in page.text
+    anonymous.close()

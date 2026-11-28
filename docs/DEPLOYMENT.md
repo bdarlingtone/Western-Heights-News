@@ -268,7 +268,23 @@ absence never blocks a briefing.
 
 ---
 
-## 7. Post-deployment checklist
+## 7. Startup configuration audit
+
+On every boot the application audits its own configuration and lists problems
+at the top of every dashboard page (administrators only) and in
+`GET /api/health` under `startup_warnings`:
+
+| Finding | Why it matters |
+| --- | --- |
+| `SECRET_KEY` missing, or shorter than 32 characters | Sessions would be signed with an ephemeral key and invalidated on restart |
+| `COOKIE_SECURE=false` while `APP_ENV=production` | Session cookies could travel over plain HTTP; terminate TLS and set it to `true` |
+| `instance/initial-admin-password.txt` still present | A generated bootstrap password has not been rotated |
+| `ADMIN_PASSWORD` is a well-known placeholder | The account would be trivially guessable |
+
+These are warnings rather than fatal errors: the service still starts so an
+operator can sign in and fix the setting, but nothing is quietly hidden.
+
+## 8. Post-deployment checklist
 
 1. **Sign in** and change the password (Settings → Security & access).
 2. **Confirm the schedule** (Settings → Schedule & content): five or three
@@ -286,7 +302,7 @@ absence never blocks a briefing.
 
 ---
 
-## 8. Required credentials — summary
+## 9. Required credentials — summary
 
 | Variable | Where to get it | Needed for |
 |---|---|---|
@@ -301,7 +317,7 @@ absence never blocks a briefing.
 
 ---
 
-## 9. External scheduler (no in-process scheduler)
+## 10. External scheduler (no in-process scheduler)
 
 Set `ENABLE_SCHEDULER=false`, create a token in **Settings → Automation API**,
 and call the endpoint every minute:
@@ -325,7 +341,7 @@ Railway cron) work identically.
 
 ---
 
-## 10. Backups and retention
+## 11. Backups and retention
 
 ```bash
 python scripts/backup_db.py --keep 30 --verify
@@ -353,7 +369,7 @@ are retained for audit until pruned.
 
 ---
 
-## 11. Upgrades
+## 12. Upgrades
 
 1. Back up the database.
 2. Deploy the new code (schema changes use additive `create_all`; no
@@ -363,7 +379,7 @@ are retained for audit until pruned.
 
 ---
 
-## 12. Cost and rate expectations
+## 13. Cost and rate expectations
 
 * 44 feeds polled hourly ≈ 1,000 HTTP requests/day.
 * Five briefings/day with ~8 stories = 40 enrichment fetches/day.
