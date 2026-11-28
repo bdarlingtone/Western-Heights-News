@@ -36,7 +36,8 @@ FORMAT → DISTRIBUTE → LOG
 ## Highlights
 
 - **Five or three daily briefings** at the times you choose, in CAT, with a
-  catch-up window after downtime and exactly-once delivery guarantees.
+  catch-up window after downtime and exactly-once delivery guarantees. The
+  evening edition adds a "today at a glance" digest of every earlier edition.
 - **Deduplication in three layers** — canonical URL, title fingerprint and
   fuzzy similarity — plus a "recently used" window so no story is sent twice.
 - **Never invents news.** If nothing clears the quality threshold, the

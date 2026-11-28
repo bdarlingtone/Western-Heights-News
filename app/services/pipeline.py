@@ -123,6 +123,7 @@ async def deliver_briefing(
     categories: list[str] | None = None,
     force: bool = False,
     allow_repeats: bool = False,
+    daily_digest: bool = False,
 ) -> dict:
     """Compose and deliver a briefing. Returns per-channel delivery results."""
     async with _lock:
@@ -152,6 +153,7 @@ async def deliver_briefing(
                     lookback_hours=lookback_hours,
                     categories=categories,
                     allow_repeats=allow_repeats,
+                    daily_digest=daily_digest,
                 )
                 briefing_id = briefing.id
 
@@ -273,7 +275,15 @@ def slot_key_for(when: datetime) -> str:
 
 
 async def run_scheduled_slot(slot_key: str, slot_label: str, trigger: str = "scheduler", *, force: bool = False) -> dict:
-    """Collect fresh news, then deliver the slot briefing."""
+    """Collect fresh news, then deliver the slot briefing.
+
+    The final slot of the local day is also wrapped with a "today at a glance"
+    digest of every edition delivered that day.
+    """
+    with session_scope() as db:
+        prefs_for_slot = get_preferences(db)
+        slot_times = [slot for slot, _ in active_slots(prefs_for_slot)]
+        is_last_slot = bool(slot_times) and slot_key.endswith(slot_times[-1])
     with session_scope() as db:
         existing = db.scalar(select(DeliverySlot).where(DeliverySlot.slot_key == slot_key))
         if existing and not force:
@@ -300,7 +310,12 @@ async def run_scheduled_slot(slot_key: str, slot_label: str, trigger: str = "sch
         slot_id = existing.id
 
     collect_stats = await collect_and_enrich(trigger=f"slot:{slot_key}")
-    result = await deliver_briefing(trigger=f"slot:{slot_key}", slot_key=slot_key, slot_label=slot_label)
+    result = await deliver_briefing(
+        trigger=f"slot:{slot_key}",
+        slot_key=slot_key,
+        slot_label=slot_label,
+        daily_digest=is_last_slot,
+    )
 
     with session_scope() as db:
         slot = db.get(DeliverySlot, slot_id)

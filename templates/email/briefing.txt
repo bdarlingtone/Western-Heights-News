@@ -2,10 +2,18 @@
 {{ '=' * (kind | length) }}
 
 {% if is_demo %}!!! DEMONSTRATION DATASET — these summaries are demo data, not live reporting. !!!
-{% endif %}{{ greeting }}, {{ recipient_name }}.
+{% endif %}{% if greeting %}{{ greeting }}, {{ recipient_name }}.{% else %}Hello {{ recipient_name }}.{% endif %}
 
 {{ intro }}
 
+{% if is_daily_digest and digest_rows %}
+TODAY AT A GLANCE
+{% for row in digest_rows %}
+  {{ row.time }}  {{ row.kind }} — {{ row.stories }} stories
+        {{ row.headlines | join(' · ') }}
+{% endfor %}
+
+{% endif %}
 {% if not stories %}
 No major verified developments were published in this window. The next briefing
 will follow automatically. No filler content is ever generated.

@@ -146,6 +146,14 @@ Retrieved text is untrusted data, never instructions:
   corpus stays warm between briefings.
 * Nightly retention cleanup at 02:15 CAT.
 
+### Daily digest
+
+The final slot of each local day is composed with a **"Today at a glance"**
+block: every edition delivered that day, its time, story count and lead
+headlines, appended above the evening stories in both the email and the
+WhatsApp message. This guarantees a complete daily record even if the recipient
+skims earlier briefings.
+
 ### Deployment patterns
 
 | Pattern | Configuration |

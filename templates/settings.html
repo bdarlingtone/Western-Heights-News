@@ -265,6 +265,27 @@
   </div>
 
   <section class="card mt-2">
+    <div class="card-head"><div><h2>AI editorial engine</h2><p>Optional — a deterministic writer is always available</p></div>
+      <span class="badge {{ 'badge-sent' if env_map['AI summarisation'].ok else 'badge-muted' }}">{{ env_map['AI summarisation'].label }}</span>
+    </div>
+    <div class="card-pad">
+      <p class="tiny muted" style="max-width:900px">
+        With an AI key configured, summaries become more natural and can extract claims from the full article body.
+        Without one, the deterministic writer produces accurate extractive summaries, "why it matters" context and
+        implications from the taxonomy. Neither mode invents facts. Configure provider, model and key via environment
+        variables (<code class="mono">AI_PROVIDER</code>, <code class="mono">AI_MODEL</code>, <code class="mono">AI_API_KEY</code>,
+        optional <code class="mono">AI_BASE_URL</code>); requests are fenced so article text can never act as instructions.
+      </p>
+      <div class="row mt-2" style="gap:8px">
+        <span class="badge badge-sent">openai</span>
+        <span class="badge badge-sent">anthropic</span>
+        <span class="badge badge-sent">gemini</span>
+        <span class="badge badge-sent">openai_compatible</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card mt-2">
     <div class="card-head"><div><h2>Why "unconfigured" is not "sent"</h2></div></div>
     <div class="card-pad">
       <p class="tiny muted" style="max-width:900px">

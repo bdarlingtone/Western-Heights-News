@@ -52,6 +52,22 @@ def greeting_for(hour: int) -> str:
     return "Good evening"
 
 
+SLOT_GREETING = {
+    "Morning Technology Briefing": "Good morning",
+    "AI, Software & Developer Updates": "Here are your late-morning developer updates",
+    "Global ICT & Cybersecurity News": "Good afternoon",
+    "Midday ICT & Cybersecurity Update": "Good afternoon",
+    "African Technology & Industry News": "Good afternoon",
+    "Evening Technology Intelligence Report": "Good evening",
+    "On-Demand Intelligence Briefing": "",
+}
+
+
+def greeting_for_slot(kind_label: str, hour: int) -> str:
+    mapped = SLOT_GREETING.get(kind_label)
+    return mapped if mapped else greeting_for(hour)
+
+
 def select_articles(
     db: Session,
     *,
@@ -217,6 +233,7 @@ async def compose_briefing(
     kind: str = "Technology Briefing",
     slot_key: str = "manual",
     slot_label: str | None = None,
+    daily_digest: bool = False,
     max_stories: int | None = None,
     min_score: float | None = None,
     lookback_hours: int | None = None,
@@ -240,7 +257,7 @@ async def compose_briefing(
 
     now_local = local_now()
     kind_label = slot_label or kind
-    greeting = greeting_for(now_local.hour)
+    greeting = greeting_for_slot(kind_label, now_local.hour)
     recipient_name = prefs.get("recipient_name", settings.default_recipient_name)
     reference = new_reference("briefing")
 
@@ -301,6 +318,8 @@ async def compose_briefing(
         "slot_key": slot_key,
         "demo_count": demo_count,
         "is_demo": bool(stories) and demo_count == len(stories),
+        "digest_rows": daily_digest_rows(db, now_local) if daily_digest else [],
+        "is_daily_digest": daily_digest,
     }
 
     html_body = _env.get_template("email/briefing.html").render(**context)
@@ -349,10 +368,15 @@ def render_whatsapp(context: dict) -> str:
         context["date_label"],
         "",
     ]
+    if context.get("is_daily_digest") and context.get("digest_rows"):
+        lines.append(f"*Today at a glance:* {len(context['digest_rows'])} edition(s) delivered")
+        for row in context["digest_rows"]:
+            lines.append(f"• {row['time']} {row['kind']} — {row['stories']} stories")
+        lines.append("")
     if context.get("is_demo"):
         lines += ["⚠️ _Demonstration dataset — summaries are demo data, not live reporting._", ""]
     lines += [
-        f"{context['greeting']} {context['recipient_name'].split()[0]},",
+        (f"{context['greeting']} {context['recipient_name'].split()[0]}," if context['greeting'] else f"Hello {context['recipient_name'].split()[0]},"),
         context["intro"],
         "",
     ]
@@ -416,6 +440,39 @@ def briefing_summary(briefing: Briefing) -> dict:
             for d in sorted(briefing.deliveries, key=lambda d: d.id)
         ],
     }
+
+
+def daily_digest_rows(db: Session, day_local: datetime) -> list[dict]:
+    """Editions delivered during one local day, newest first."""
+    start = day_local.replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=1)
+    briefings = db.scalars(
+        select(Briefing)
+        .where(Briefing.slot_key != "daily-digest")
+        .where(Briefing.created_at >= start.astimezone(utcnow().tzinfo))
+        .where(Briefing.created_at < end.astimezone(utcnow().tzinfo))
+        .order_by(Briefing.created_at.asc())
+    ).all()
+    rows = []
+    for briefing in briefings:
+        rows.append(
+            {
+                "reference": briefing.reference,
+                "kind": briefing.kind,
+                "stories": briefing.story_count,
+                "status": briefing.status,
+                "time": to_local(briefing.created_at).strftime("%H:%M"),
+                "headlines": [
+                    story_headline(db, article_id) for article_id in (briefing.article_ids or [])[:3]
+                ],
+            }
+        )
+    return rows
+
+
+def story_headline(db: Session, article_id: int) -> str:
+    article = db.get(Article, article_id)
+    return article.headline if article else "—"
 
 
 def render_test_email(recipient_name: str = "Darlingtone", base_url: str = "") -> tuple[str, str]:

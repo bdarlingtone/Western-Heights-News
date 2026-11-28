@@ -99,7 +99,7 @@
                 Their summaries are prefixed “Demo data —”. Run <code>python -m scripts.seed_demo --wipe</code> on the server before going live.
               </div>
               {% endif %}
-              <p class="greeting">{{ greeting }}, {{ recipient_name }}.</p>
+              <p class="greeting">{% if greeting %}{{ greeting }}, {{ recipient_name }}.{% else %}Hello {{ recipient_name }}.{% endif %}</p>
               <p class="intro">{{ intro }}</p>
 
               {% if stories %}
@@ -110,6 +110,23 @@
                   <td><span class="num">{{ critical_count }}</span>Critical</td>
                   <td><span class="num">{{ african_count }}</span>African</td>
                 </tr>
+              </table>
+              {% endif %}
+
+              {% if is_daily_digest and digest_rows %}
+              <div class="section-head" style="padding-top:6px">
+                <p class="section-title">🗓️ Today at a glance</p>
+              </div>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden">
+                {% for row in digest_rows %}
+                <tr>
+                  <td style="padding:11px 14px;border-bottom:1px solid #eef2f7;font:600 12px/1.5 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f766e;width:52px;vertical-align:top">{{ row.time }}</td>
+                  <td style="padding:11px 14px;border-bottom:1px solid #eef2f7;vertical-align:top">
+                    <div style="font:600 13px/1.5 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a">{{ row.kind }} · {{ row.stories }} stor{{ 'y' if row.stories == 1 else 'ies' }}</div>
+                    <div style="font:400 12px/1.6 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#64748b">{{ row.headlines | join(' · ') }}</div>
+                  </td>
+                </tr>
+                {% endfor %}
               </table>
               {% endif %}
 
