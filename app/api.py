@@ -384,7 +384,14 @@ def briefing_preview(
 
 
 @router.get("/sources", response_class=HTMLResponse)
-def sources_page(request: Request, db: Session = Depends(get_db), user: User | None = Depends(_current), q: str = "", region: str = ""):
+def sources_page(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User | None = Depends(_current),
+    q: str = "",
+    region: str = "",
+    country: str = "",
+):
     if not user:
         return RedirectResponse("/login?next=/sources", status_code=303)
     query = select(Source)
@@ -392,6 +399,8 @@ def sources_page(request: Request, db: Session = Depends(get_db), user: User | N
         query = query.where(Source.name.ilike(f"%{q[:80]}%"))
     if region:
         query = query.where(Source.region == region)
+    if country:
+        query = query.where(Source.country == country[:60])
     sources = db.scalars(query.order_by(Source.region.desc(), Source.name.asc())).all()
     return _template(
         request,
@@ -402,6 +411,8 @@ def sources_page(request: Request, db: Session = Depends(get_db), user: User | N
         health={s.id: source_health(s) for s in sources},
         q=q,
         region=region,
+        country=country,
+        countries=sorted({row for row in db.scalars(select(Source.country).distinct()) if row}),
         format_local=format_local,
     )
 

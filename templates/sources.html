@@ -14,6 +14,12 @@
           <option value="Africa" {% if region == 'Africa' %}selected{% endif %}>Africa</option>
           <option value="Global" {% if region == 'Global' %}selected{% endif %}>Global</option>
         </select>
+        {% if countries %}
+        <select name="country" aria-label="Filter by country desk" style="max-width:150px">
+          <option value="">All country desks</option>
+          {% for name in countries %}<option value="{{ name }}" {% if country == name %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+        {% endif %}
         <button class="btn btn-ghost btn-sm" type="submit">Filter</button>
       </form>
       <span class="tiny muted">{{ sources | selectattr('enabled') | list | length }} enabled</span>
@@ -31,7 +37,10 @@
               <span class="mono truncate" style="display:block;max-width:320px">{{ source.feed_url }}</span>
             </td>
             <td><span class="chip">{{ source.category }}</span></td>
-            <td>{% if source.region == 'Africa' %}<span class="badge badge-africa">Africa</span>{% else %}<span class="tiny muted">Global</span>{% endif %}</td>
+            <td>
+              {% if source.region == 'Africa' %}<span class="badge badge-africa">Africa</span>{% else %}<span class="tiny muted">Global</span>{% endif %}
+              {% if source.country %}<span class="tiny muted" style="display:block">{{ source.country }}</span>{% endif %}
+            </td>
             <td><span class="mono">{{ source.credibility | int }}</span></td>
             <td>
               {% set h = health[source.id] %}

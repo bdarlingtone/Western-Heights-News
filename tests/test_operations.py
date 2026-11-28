@@ -291,3 +291,15 @@ def test_source_seed_has_no_duplicate_feeds_or_names():
         assert 0 <= float(item["credibility"]) <= 100, item["name"]
     # Bare domains resolve to a usable feed URL rather than being silently stored
     assert resolve_feed_input("malawi.example") == "https://malawi.example/feed/"
+
+
+def test_sources_filter_by_country_desk(auth_client):
+    response = auth_client.get("/sources?country=Malawi")
+    assert response.status_code == 200
+    assert "Nyasa Times — Malawi" in response.text
+    assert "TechCrunch" not in response.text
+
+    # All desks filter restores the full list
+    unfiltered = auth_client.get("/sources")
+    assert "TechCrunch" in unfiltered.text
+    assert "All country desks" in unfiltered.text

@@ -55,7 +55,7 @@ FORMAT → DISTRIBUTE → LOG
 - **Secure by default** — scrypt password hashing, server-side sessions with
   revocation, CSRF on every state change, role-based access (admin / editor /
   viewer), login throttling and lockout, CSP and security headers, audit log.
-- **81 automated tests** covering scoring, dedupe, extraction, scheduling,
+- **82 automated tests** covering scoring, dedupe, extraction, scheduling,
   auth/CSRF/RBAC, real SMTP acceptance, mocked WhatsApp Graph API, pipeline
   idempotency, restart recovery, CSV exports, preview tokens, automation-token
   revocation, rate limiting, backups and a full end-to-end pipeline.
@@ -135,7 +135,7 @@ templates/             Jinja2 dashboard + responsive email templates
 static/                CSS design system and vanilla JS (CSP-safe)
 scripts/               backup_db.py, verify_delivery.py, run_cycle.py,
                        seed_demo.py, entrypoint.sh
-tests/                 81 automated tests (incl. full-pipeline end-to-end)
+tests/                 82 automated tests (incl. full-pipeline end-to-end)
 docs/                  ARCHITECTURE.md, DEPLOYMENT.md, OPERATIONS.md
 ```
 
