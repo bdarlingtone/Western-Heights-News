@@ -1,6 +1,7 @@
 """HTTP routes: server-rendered dashboard and versioned JSON API."""
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 import logging
@@ -1418,6 +1419,47 @@ class DeliverRequestBody(BaseModel):
 # ===========================================================================
 # External scheduler webhook (bearer token) — for Render/cron fallbacks
 # ===========================================================================
+_WEBHOOK_TASKS: dict[str, asyncio.Task] = {}
+
+
+def _webhook_running() -> list[str]:
+    return [name for name, task in _WEBHOOK_TASKS.items() if not task.done()]
+
+
+async def _start_background_trigger(action: str) -> dict:
+    """Start a trigger cycle without blocking the HTTP caller."""
+    running = _webhook_running()
+    if running:
+        return {"ok": True, "accepted": False, "running": running, "detail": "A cycle is already running."}
+    if action == "collect":
+        coro = collect_and_enrich(trigger="webhook-background")
+    elif action == "deliver":
+        coro = deliver_briefing(trigger="webhook-background", slot_key="manual", force=True)
+    elif action == "slot":
+        from app.services.pipeline import check_and_run_due_slots
+
+        coro = check_and_run_due_slots(trigger="webhook-background")
+    else:
+        async def _both() -> dict:
+            await collect_and_enrich(trigger="webhook-background")
+            return await deliver_briefing(trigger="webhook-background", slot_key="manual", force=True)
+
+        coro = _both()
+
+    def _log_failure(task: asyncio.Task) -> None:
+        _WEBHOOK_TASKS.pop(action, None)
+        if task.cancelled():
+            return
+        exc = task.exception()
+        if exc:
+            logging.getLogger("whn").error("Background webhook %s failed: %s", action, exc)
+
+    task = asyncio.create_task(coro, name=f"webhook-{action}")
+    _WEBHOOK_TASKS[action] = task
+    task.add_done_callback(_log_failure)
+    return {"ok": True, "accepted": True, "action": action, "detail": "Cycle started; check the dashboard for results."}
+
+
 @api_router.post("/trigger/{action}")
 async def api_trigger(action: str, request: Request, db: Session = Depends(get_db)):
     """Machine-to-machine trigger used when the internal scheduler is off.
@@ -1449,6 +1491,13 @@ async def api_trigger(action: str, request: Request, db: Session = Depends(get_d
                 break
     if not valid:
         raise HTTPException(401, "Invalid automation token")
+
+    # Background mode: acknowledge immediately and run the cycle in-process.
+    # A cron caller therefore never holds a connection open long enough to hit
+    # its own timeout; the work is still logged and visible on the dashboard.
+    if request.query_params.get("mode", "").lower() == "background":
+        accepted = await _start_background_trigger(action)
+        return JSONResponse(accepted, status_code=202)
 
     prefs = get_preferences(db)
     if action == "collect":

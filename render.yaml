@@ -1,7 +1,14 @@
-# Render blueprint — single web service with a persistent disk.
-# The in-process scheduler (APScheduler, Africa/Blantyre) handles delivery on
-# one instance. Scale vertically rather than adding instances, or switch to
-# the /api/v1/trigger/slot webhook with ENABLE_SCHEDULER=false.
+# Render blueprint — ONE Docker web service with a persistent disk.
+#
+# Service type is deliberate: "workflows" and "background workers" have no
+# public URL and private services are not internet-reachable, so none of them
+# can serve the dashboard. A web service is the only type that is both public
+# and able to hold the in-process APScheduler loop (Africa/Blantyre).
+#
+# Because the scheduler lives in this process, run exactly one instance:
+# scale vertically, or set ENABLE_SCHEDULER=false and drive slot checks from a
+# Render cron job against /api/v1/trigger/slot?mode=background (see
+# docs/DEPLOYMENT.md §10).
 services:
   - type: web
     name: western-heights-news

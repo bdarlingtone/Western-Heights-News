@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -151,7 +152,15 @@ def robots():
 @app.middleware("http")
 async def request_guard(request: Request, call_next):
     """Bound every request so a stalled provider can never hang a page."""
-    timeout = 55.0 if request.url.path.startswith("/actions/") else 25.0
+    path = request.url.path
+    if path.startswith(("/api/v1/trigger/", "/actions/")):
+        # Collection plus delivery can legitimately run for minutes; these are
+        # machine or explicit-operator actions, not page loads.
+        timeout = float(os.getenv("LONG_REQUEST_TIMEOUT_SECONDS", "900"))
+    elif path.startswith("/api/"):
+        timeout = 25.0
+    else:
+        timeout = 25.0
     try:
         return await asyncio.wait_for(call_next(request), timeout=timeout)
     except asyncio.TimeoutError:

@@ -303,3 +303,50 @@ def test_sources_filter_by_country_desk(auth_client):
     unfiltered = auth_client.get("/sources")
     assert "TechCrunch" in unfiltered.text
     assert "All country desks" in unfiltered.text
+
+
+def test_trigger_background_mode_acknowledges_immediately(auth_client):
+    """A cron caller must get 202 instantly instead of waiting for the cycle."""
+    from fastapi.testclient import TestClient
+
+    from app.database import SessionLocal
+    from app.models import WebhookToken
+
+    admin_csrf = _csrf(auth_client)
+    created = auth_client.post(
+        "/actions/token",
+        data={"csrf_token": admin_csrf, "action": "create", "label": "cron-bg"},
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    with SessionLocal() as db:
+        token = db.query(WebhookToken).order_by(WebhookToken.id.desc()).first().token
+
+    anon = TestClient(auth_client.app)
+    response = anon.post(
+        "/api/v1/trigger/collect?mode=background",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 202
+    body = response.json()
+    assert body["ok"] is True
+    # Either it started, or a cycle was already running — both are safe answers.
+    assert body["accepted"] in {True, False}
+    # Bad tokens still fail in background mode: the ack is not a bypass.
+    unauthorized = anon.post("/api/v1/trigger/collect?mode=background")
+    assert unauthorized.status_code == 401
+
+    auth_client.post(
+        "/actions/token",
+        data={"csrf_token": admin_csrf, "action": "revoke", "token_id": str(body.get("id", ""))},
+        follow_redirects=False,
+    )
+
+
+def test_trigger_endpoints_get_long_request_timeout():
+    """Automation webhooks must not be killed by the 25s page timeout."""
+    import app.main as main_module
+
+    source = __import__("inspect").getsource(main_module.request_guard)
+    assert "LONG_REQUEST_TIMEOUT_SECONDS" in source
+    assert "/api/v1/trigger/" in source

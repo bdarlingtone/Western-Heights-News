@@ -402,7 +402,9 @@
         <p class="tiny muted mb-2">
           If your host cannot keep the in-process scheduler alive (for example a serverless deployment), call
           <code class="mono">POST {{ request.base_url }}api/v1/trigger/collect_deliver</code> every minute from an external cron with
-          <code class="mono">Authorization: Bearer &lt;token&gt;</code>. The endpoint is idempotent per slot, so overlapping calls cannot double-send.
+          <code class="mono">Authorization: Bearer &lt;token&gt;</code>. The endpoint is idempotent per slot, so overlapping calls cannot double-send.<br>
+          Add <code class="mono">?mode=background</code> to get an immediate <code class="mono">202 Accepted</code> while the cycle runs
+          inside this service — recommended for platform cron jobs, whose HTTP timeouts are shorter than a full collection cycle.
         </p>
         {% if user.is_admin %}
         <form method="post" action="/actions/token">
