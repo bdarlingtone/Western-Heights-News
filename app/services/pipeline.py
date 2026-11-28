@@ -306,8 +306,21 @@ async def run_scheduled_slot(slot_key: str, slot_label: str, trigger: str = "sch
         slot = db.get(DeliverySlot, slot_id)
         if slot:
             delivered = bool(result.get("ok"))
-            slot.status = SlotStatus.COMPLETED.value if delivered else (SlotStatus.SKIPPED.value if result.get("skipped") else SlotStatus.FAILED.value)
-            slot.error = (result.get("reason") or "")[:1000]
+            if delivered:
+                slot.status = SlotStatus.COMPLETED.value
+                slot.error = ""
+            elif result.get("skipped"):
+                slot.status = SlotStatus.SKIPPED.value
+                slot.error = (result.get("reason") or "delivery skipped")[:1000]
+            else:
+                # Composition succeeded but no channel accepted the briefing.
+                slot.status = SlotStatus.FAILED.value
+                details = []
+                for channel in ("email", "whatsapp"):
+                    outcome = result.get(channel) or {}
+                    if outcome.get("status") not in {"sent", None}:
+                        details.append(f"{channel}: {outcome.get('status')} — {outcome.get('detail', '')[:180]}")
+                slot.error = ("; ".join(details) or result.get("reason") or "no channel delivered")[:1000]
             slot.briefing_id = result.get("briefing_id")
             slot.finished_at = utcnow()
             db.commit()

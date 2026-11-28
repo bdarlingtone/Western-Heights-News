@@ -6,6 +6,7 @@ services:
   - type: web
     name: western-heights-news
     runtime: docker
+    dockerfilePath: ./Dockerfile
     plan: starter            # the free plan sleeps and cannot run a scheduler
     region: frankfurt        # closest low-latency region to Malawi on Render
     healthCheckPath: /healthz

@@ -165,6 +165,23 @@ All configuration is environment-based — no secrets in code. See
 The suite never touches the public internet: feeds, SMTP and the WhatsApp Graph
 API are all exercised against local protocol-accurate doubles.
 
+## Known limits (by design, stated plainly)
+
+* **Feeds can change.** Outlets occasionally move or retire RSS endpoints. The
+  agent records feed health and marks failing sources; re-check them from
+  Sources when a feed shows `down`.
+* **Some publishers block automated requests.** When the original page cannot
+  be fetched, the brief uses the publisher's syndicated summary and marks the
+  item `needs_review` rather than fabricating detail.
+* **WhatsApp outside the 24-hour window** requires a Meta-approved template;
+  without one, Meta rejects the message and the agent records the failure with
+  the exact error code.
+* **Demo mode is labelled.** `scripts/seed_demo.py` prefixes every summary with
+  `Demo data —` and tags briefings `[DEMO DATA]` so no one mistakes the
+  walkthrough content for reporting.
+* **Single-scheduler design.** One process owns the schedule. Multiple replicas
+  should use the token-authenticated trigger endpoint (documented above).
+
 ## Licence and attribution
 
 Application code: use freely within your organisation. News content remains the

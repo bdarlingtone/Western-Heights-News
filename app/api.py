@@ -249,6 +249,7 @@ def dashboard(request: Request, db: Session = Depends(get_db), user: User | None
     ).all()
     recent_jobs = db.scalars(select(JobRun).order_by(JobRun.id.desc()).limit(6)).all()
     latest_briefing = db.scalars(select(Briefing).order_by(Briefing.id.desc()).limit(1)).first()
+    latest_slot = db.scalars(select(DeliverySlot).order_by(DeliverySlot.id.desc()).limit(1)).first()
     providers = notify.provider_status()
     from app.scheduler import scheduler_status
 
@@ -264,6 +265,7 @@ def dashboard(request: Request, db: Session = Depends(get_db), user: User | None
         recent_articles=recent_articles,
         recent_jobs=recent_jobs,
         latest_briefing=latest_briefing,
+        latest_slot=latest_slot,
         providers=providers,
         scheduler=scheduler_status(),
         now=local_now(),
@@ -879,7 +881,7 @@ async def action_test_whatsapp(
         "News Intelligence Agent. If you can read this, the Cloud API channel is working.\n\n"
         f"Sent {format_local(utcnow())} CAT"
     )
-    result = await notify.send_whatsapp(recipient, body)
+    result = await notify.send_whatsapp(recipient, body, recipient_name=user.name.split()[0])
     return JSONResponse(
         {"ok": result.ok, "status": result.status, "provider": result.provider, "message_id": result.message_id, "detail": result.detail},
         status_code=200 if result.ok else 400,

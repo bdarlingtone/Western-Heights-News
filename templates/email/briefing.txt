@@ -43,3 +43,5 @@ Generated {{ generated_at.strftime('%d %B %Y') }} at {{ generated_at.strftime('%
 You are receiving this automated briefing because you subscribed to the
 Western Heights News intelligence service. Manage delivery at:
 {{ base_url }}/dashboard
+
+Unsubscribe: reply to this message with the word UNSUBSCRIBE.

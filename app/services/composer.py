@@ -378,7 +378,7 @@ def render_whatsapp(context: dict) -> str:
         "—",
         f"Ref: {context['reference']}",
         f"Generated {context['date_label']} at {context['time_label']} {context['timezone_label']}.",
-        "Reply STOP to opt out of these updates.",
+        "You are subscribed to these briefings. To opt out, contact the sender.",
     ]
     return "\n".join(lines)
 

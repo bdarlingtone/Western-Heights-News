@@ -121,7 +121,7 @@ def test_compose_briefing_produces_html_text_and_whatsapp(seeded_articles):
         for fragment in ("<!DOCTYPE html", "Why it matters", "Read the full story", briefing.reference):
             assert fragment in briefing.html_body
         assert "*MORNING TECHNOLOGY BRIEFING*" in briefing.whatsapp_text
-        assert "Reply STOP" in briefing.whatsapp_text
+        assert "opt out" in briefing.whatsapp_text.lower()
         assert "http" in briefing.whatsapp_text
 
 

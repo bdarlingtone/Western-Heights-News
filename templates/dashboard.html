@@ -249,6 +249,11 @@
           <span class="state"><span class="badge {{ 'badge-sent' if providers.whatsapp.configured and providers.whatsapp.opt_in_confirmed else 'badge-unconfigured' }}">{{ 'Ready' if providers.whatsapp.configured and providers.whatsapp.opt_in_confirmed else 'Setup needed' }}</span></span>
         </div>
         <a href="/settings" class="btn btn-ghost btn-sm btn-block">Test &amp; configure channels</a>
+        {% if latest_slot and latest_slot.status == 'failed' %}
+        <div class="callout danger tiny" style="margin-top:4px">
+          <strong>Last scheduled slot failed.</strong> {{ latest_slot.error | truncate(180) }}
+        </div>
+        {% endif %}
       </div>
     </section>
 

@@ -208,6 +208,19 @@ The agent fills `{{1}}` with the recipient's first name and `{{2}}` with the
 briefing header and first stories, then follows with the remaining parts as
 text inside the newly opened window.
 
+**Policy notes**
+
+* Recipient opt-in must be genuine. Record how and when consent was given
+  (for example a WhatsApp message from the recipient asking for updates).
+  `WHATSAPP_OPT_IN_CONFIRMED=true` is your assertion that this is true.
+* Utility templates are appropriate for briefings the recipient requested.
+  Marketing category templates have different pricing and stricter consent
+  rules.
+* Keep the opt-out instruction visible in each briefing. If the recipient asks
+  to stop, disable their recipient record and the channel in Settings.
+* Never use unofficial WhatsApp libraries; they violate Meta policy and risk
+  account bans.
+
 ### 5.6 Verify
 
 ```bash
