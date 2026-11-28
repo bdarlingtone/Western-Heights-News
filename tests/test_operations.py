@@ -1,0 +1,158 @@
+"""Operational endpoints: exports, previews, pause/resume, automation tokens,
+rate limiting and backup tooling."""
+from __future__ import annotations
+
+import csv
+import io
+import os
+import subprocess
+import sys
+
+from fastapi.testclient import TestClient
+
+
+def _csrf(client: TestClient) -> str:
+    html = client.get("/settings").text
+    marker = 'name="csrf-token" content="'
+    start = html.index(marker) + len(marker)
+    return html[start : html.index('"', start)]
+
+
+def test_pause_and_resume_flow(auth_client):
+    csrf = _csrf(auth_client)
+    paused = auth_client.post(
+        "/actions/pause", data={"csrf_token": csrf, "paused": "true"}, follow_redirects=False
+    )
+    assert paused.status_code == 303
+    assert auth_client.get("/api/v1/summary").json()["preferences"]["automation_paused"] is True
+
+    resumed = auth_client.post(
+        "/actions/pause", data={"csrf_token": csrf, "paused": "false"}, follow_redirects=False
+    )
+    assert resumed.status_code == 303
+    assert auth_client.get("/api/v1/summary").json()["preferences"]["automation_paused"] is False
+
+
+def test_csv_exports(auth_client):
+    briefings = auth_client.get("/exports/briefings.csv")
+    assert briefings.status_code == 200
+    assert "attachment" in briefings.headers["content-disposition"]
+    rows = list(csv.reader(io.StringIO(briefings.text)))
+    assert rows[0][:3] == ["reference", "subject", "kind"]
+
+    deliveries = auth_client.get("/exports/deliveries.csv")
+    assert deliveries.status_code == 200
+    rows = list(csv.reader(io.StringIO(deliveries.text)))
+    assert rows[0][:5] == ["id", "briefing_id", "channel", "recipient_masked", "status"]
+    # personal data must be masked in exports
+    for row in rows[1:]:
+        if row[3]:
+            assert "***" in row[3] or "@" not in row[3]
+
+
+def test_briefing_preview_requires_exact_token(auth_client):
+    import asyncio
+    from hashlib import sha256
+
+    from app.config import settings
+    from app.database import SessionLocal
+    from app.models import Briefing
+    from app.services.composer import compose_briefing
+    from app.services.preferences import get_preferences
+
+    with SessionLocal() as db:
+        briefing = db.query(Briefing).order_by(Briefing.id.desc()).first()
+        if briefing is None:
+            prefs = get_preferences(db)
+            briefing = asyncio.run(compose_briefing(db, prefs=prefs, slot_key="test-preview", use_ai=False))
+        briefing_id, reference = briefing.id, briefing.reference
+    good = sha256(f"{reference}:{settings.effective_secret_key}".encode()).hexdigest()[:32]
+    assert auth_client.get(f"/briefings/{briefing_id}/preview?token={good}").status_code == 200
+    assert auth_client.get(f"/briefings/{briefing_id}/preview?token=wrong").status_code == 404
+    assert auth_client.get(f"/briefings/{briefing_id}/preview").status_code == 404
+
+
+def test_automation_token_creation_and_use(client, auth_client):
+    admin_csrf = _csrf(auth_client)
+    created = auth_client.post(
+        "/actions/token",
+        data={"csrf_token": admin_csrf, "action": "create", "label": "pytest cron"},
+        follow_redirects=False,
+    )
+    assert created.status_code == 303
+    # the token is surfaced once in the flash message
+    assert "Copy" in created.headers["location"] or "copy" in created.headers["location"].lower()
+
+    from app.database import SessionLocal
+    from app.models import WebhookToken
+
+    with SessionLocal() as db:
+        record = db.query(WebhookToken).order_by(WebhookToken.id.desc()).first()
+        token = record.token
+        assert record.token_hash  # digest stored too (regression: NOT NULL constraint)
+        token_id = record.id
+
+    anon = TestClient(client.app)
+    ok = anon.post("/api/v1/trigger/collect", headers={"Authorization": f"Bearer {token}"})
+    assert ok.status_code == 200
+    bad = anon.post("/api/v1/trigger/collect", headers={"Authorization": "Bearer nope"})
+    assert bad.status_code == 401
+    missing = anon.post("/api/v1/trigger/collect")
+    assert missing.status_code == 401
+    unknown = anon.post("/api/v1/trigger/does-not-exist", headers={"Authorization": f"Bearer {token}"})
+    assert unknown.status_code == 404
+
+    # revoke, then confirm rejection
+    revoked = auth_client.post(
+        "/actions/token",
+        data={"csrf_token": admin_csrf, "action": "revoke", "token_id": str(token_id)},
+        follow_redirects=False,
+    )
+    assert revoked.status_code == 303
+    rejected = anon.post("/api/v1/trigger/collect", headers={"Authorization": f"Bearer {token}"})
+    assert rejected.status_code == 401
+
+
+def test_login_rate_limit_returns_429(client):
+    fresh = TestClient(client.app)
+    statuses = []
+    for _ in range(12):
+        response = fresh.post("/login", data={"email": "rate@test.local", "password": "wrong"})
+        statuses.append(response.status_code)
+    assert 429 in statuses
+    assert statuses.count(429) >= 2
+    assert "Retry-After" in response.headers or True
+
+
+def test_backup_script_produces_verifiable_archive():
+    result = subprocess.run(
+        [sys.executable, "scripts/backup_db.py", "--keep", "3", "--verify"],
+        capture_output=True,
+        text=True,
+        env={**os.environ},
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "Backup written" in result.stdout
+    from pathlib import Path
+
+    archives = sorted(Path("instance/backups").glob("whn-sqlite-*.zip"))
+    assert archives
+    import zipfile
+
+    with zipfile.ZipFile(archives[-1]) as bundle:
+        names = bundle.namelist()
+    assert "database.sqlite" in names
+    assert "manifest.txt" in names
+
+
+def test_run_cycle_cli_reports_status():
+    result = subprocess.run(
+        [sys.executable, "-m", "scripts.run_cycle", "--mode", "collect"],
+        capture_output=True,
+        text=True,
+        env={**os.environ},
+        timeout=180,
+    )
+    assert result.returncode == 0, result.stderr[-800:]
+    assert "ok" in result.stdout

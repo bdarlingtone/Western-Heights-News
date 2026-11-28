@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ briefing.reference }}{% endblock %}
+{% block heading %}{{ briefing.kind }}{% endblock %}
+{% block subheading %}{{ briefing.reference }} · {{ format_local(briefing.created_at) }} CAT{% endblock %}
+
+{% block top_actions %}
+<a class="btn btn-ghost btn-sm" href="/briefings">← Back</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-dash">
+  <div class="stack">
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Email version</h2>
+          <p>Rendered exactly as delivered to the recipient</p>
+        </div>
+        <span class="badge badge-{{ briefing.status }}">{{ briefing.status }}</span>
+      </div>
+      <div style="background:#eef1f5;padding:16px;border-radius:0 0 14px 14px">
+        <iframe title="Email preview" style="width:100%;height:720px;border:none;border-radius:10px;background:#eef1f5" srcdoc="{{ briefing.html_body | e }}"></iframe>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>WhatsApp version</h2><p>Plain-text message as sent via Cloud API</p></div></div>
+      <div class="card-pad">
+        <pre class="log-line" style="background:#075e54;color:#e9edef;max-height:420px;overflow:auto">{{ briefing.whatsapp_text }}</pre>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Stories in this edition</h2><p>{{ articles | length }} article(s) selected by the ranking engine</p></div></div>
+      <div class="card-pad">
+        {% for article in articles %}
+        <article class="story-card">
+          <div class="row" style="gap:8px">
+            <span class="badge badge-{{ article.priority | lower }}">{{ article.priority }}</span>
+            <span class="badge badge-muted">{{ article.category }}</span>
+            <span class="spacer"></span>
+            <span class="score-ring" style="--pct: {{ article.score }}" data-score="{{ article.score | int }}"></span>
+          </div>
+          <h3><a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">{{ article.headline }}</a></h3>
+          <p class="story-summary">{{ (article.editorial or {}).get('summary', '') }}</p>
+          <div class="story-meta" style="margin-top:6px">
+            <span>{{ article.source.name if article.source else '—' }}</span><span>·</span>
+            <span>{{ format_local(article.published_at) }} CAT</span><span>·</span>
+            <span>{{ (article.verification or {}).get('status', 'unverified') | replace('_', ' ') }}</span>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><div><h2>Delivery records</h2><p>Provider acknowledgements</p></div></div>
+      <div class="card-pad stack" style="gap:10px">
+        {% for delivery in deliveries %}
+        <div class="provider">
+          <span class="provider-icon">{{ '✉' if delivery.channel == 'email' else '◉' }}</span>
+          <span style="min-width:0">
+            <strong>{{ delivery.channel | capitalize }} <span class="badge badge-{{ delivery.status }}">{{ delivery.status }}</span></strong>
+            <em class="truncate" style="max-width:190px">{{ delivery.recipient }}</em>
+            <em>{{ delivery.provider or 'provider not set' }} · {{ delivery.attempts }} attempt(s)</em>
+            {% if delivery.provider_message_id %}<em class="mono truncate" style="max-width:200px">id: {{ delivery.provider_message_id }}</em>{% endif %}
+            {% if delivery.error %}<em style="color:#b91c1c">{{ delivery.error | truncate(140) }}</em>{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+        {% if not deliveries %}<p class="tiny muted">No delivery attempts recorded.</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Re-send this edition</h2><p>Recorded as a new verified delivery</p></div></div>
+      <div class="card-pad row">
+        <form method="post" action="/actions/briefing-redeliver">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="briefing_id" value="{{ briefing.id }}">
+          <input type="hidden" name="channel" value="email">
+          <button class="btn btn-ghost btn-sm" type="submit">✉ Retry email</button>
+        </form>
+        <form method="post" action="/actions/briefing-redeliver">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="briefing_id" value="{{ briefing.id }}">
+          <input type="hidden" name="channel" value="whatsapp">
+          <button class="btn btn-ghost btn-sm" type="submit">◉ Retry WhatsApp</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Edition metadata</h2></div></div>
+      <div class="card-pad">
+        <dl class="kv">
+          <dt>Reference</dt><dd class="mono">{{ briefing.reference }}</dd>
+          <dt>Subject</dt><dd>{{ briefing.subject }}</dd>
+          <dt>Slot</dt><dd class="mono">{{ briefing.slot_key }}</dd>
+          <dt>Stories</dt><dd>{{ briefing.story_count }}</dd>
+          <dt>Editorial mode</dt><dd>{{ briefing.ai_mode }}</dd>
+          <dt>Composed</dt><dd>{{ format_local(briefing.created_at) }} CAT</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

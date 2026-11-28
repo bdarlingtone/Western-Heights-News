@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>{% block title %}{{ app_name }}{% endblock %} · Technology Intelligence</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M8 21l5-6 4 3 7-9' stroke='%23a7f3d0' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="app-body">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/dashboard">
+        <span class="brand-mark">WH</span>
+        <span class="brand-text">
+          <strong>Western Heights</strong>
+          <em>News Intelligence</em>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Primary">
+        <p class="nav-label">Operations</p>
+        <a href="/dashboard" class="nav-item {% if page == 'dashboard' %}active{% endif %}">
+          <span class="nav-icon">▦</span> Overview
+        </a>
+        <a href="/news" class="nav-item {% if page == 'news' %}active{% endif %}">
+          <span class="nav-icon">◫</span> Newsroom
+        </a>
+        <a href="/briefings" class="nav-item {% if page == 'briefings' %}active{% endif %}">
+          <span class="nav-icon">✦</span> Briefings
+        </a>
+        <a href="/deliveries" class="nav-item {% if page == 'deliveries' %}active{% endif %}">
+          <span class="nav-icon">➤</span> Deliveries
+        </a>
+
+        <p class="nav-label">Configuration</p>
+        <a href="/sources" class="nav-item {% if page == 'sources' %}active{% endif %}">
+          <span class="nav-icon">◎</span> Sources
+        </a>
+        <a href="/categories" class="nav-item {% if page == 'categories' %}active{% endif %}">
+          <span class="nav-icon">▤</span> Categories
+        </a>
+        <a href="/settings" class="nav-item {% if page == 'settings' %}active{% endif %}">
+          <span class="nav-icon">⚙</span> Settings
+        </a>
+        <a href="/logs" class="nav-item {% if page == 'logs' %}active{% endif %}">
+          <span class="nav-icon">≡</span> Execution log
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="tz-chip">
+          <span class="dot"></span>
+          <div>
+            <strong id="clock">--:--</strong>
+            <em>Africa/Blantyre · CAT</em>
+          </div>
+        </div>
+        <div class="user-chip">
+          <span class="avatar">{{ user.name[:1] | upper if user else 'A' }}</span>
+          <div>
+            <strong>{{ user.name if user else 'Administrator' }}</strong>
+            <em>{{ user.role | capitalize if user else 'admin' }}</em>
+          </div>
+          <a href="/logout" class="logout" title="Sign out" aria-label="Sign out">⏻</a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle navigation" type="button">☰</button>
+        <div class="topbar-title">
+          <h1>{% block heading %}Overview{% endblock %}</h1>
+          <p>{% block subheading %}Autonomous technology &amp; ICT intelligence{% endblock %}</p>
+        </div>
+        <div class="topbar-actions">
+          {% block top_actions %}{% endblock %}
+          <span class="status-pill {% if prefs and prefs.get('automation_paused') %}paused{% else %}live{% endif %}" id="autoStatus">
+            <span class="dot"></span>{% if prefs and prefs.get('automation_paused') %}Paused{% else %}Automated{% endif %}
+          </span>
+        </div>
+      </header>
+
+      {% if request.query_params.get('msg') %}
+      <div class="flash {{ 'flash-error' if request.query_params.get('flash') == 'error' else '' }}" data-flash>
+        <span class="flash-icon">{{ '⚠' if request.query_params.get('flash') == 'error' else '✓' }}</span>
+        <p>{{ request.query_params.get('msg') }}</p>
+        <button type="button" class="flash-close" aria-label="Dismiss">×</button>
+      </div>
+      {% endif %}
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="page-foot">
+        <p>{{ app_name }} · Technology &amp; ICT Intelligence Agent v1.0.0</p>
+        <p>All delivery counts are verified provider acknowledgements. Unconfigured channels are never reported as sent.</p>
+      </footer>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  <script src="/static/js/app.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

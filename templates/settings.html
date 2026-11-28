@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+{% block subheading %}Schedule, recipients, delivery channels and security{% endblock %}
+
+{% block content %}
+<meta name="csrf-token" content="{{ csrf_token }}">
+
+<div class="tabs" data-tabs>
+  <button class="tab active" data-target="tab-schedule">Schedule &amp; content</button>
+  <button class="tab" data-target="tab-recipients">Recipients</button>
+  <button class="tab" data-target="tab-channels">Delivery channels</button>
+  <button class="tab" data-target="tab-security">Security &amp; access</button>
+  <button class="tab" data-target="tab-tokens">Automation API</button>
+</div>
+
+<!-- ============ Schedule & content ============ -->
+<div class="tab-panel active" id="tab-schedule">
+  <div class="grid grid-dash">
+    <section class="card">
+      <div class="card-head"><div><h2>Delivery schedule &amp; editorial controls</h2><p>All times Africa/Blantyre (CAT, UTC+2)</p></div></div>
+      <div class="card-pad">
+        <form method="post" action="/actions/preferences">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <fieldset>
+            <legend>Briefing frequency</legend>
+            <div class="check-grid" style="grid-template-columns:1fr 1fr">
+              <label class="check">
+                <input type="radio" name="schedule_mode" value="five" {% if prefs.schedule_mode == 'five' %}checked{% endif %}>
+                <span><strong>Five daily briefings</strong><br><span class="hint">06:30 · 09:30 · 12:30 · 15:30 · 19:30</span></span>
+              </label>
+              <label class="check">
+                <input type="radio" name="schedule_mode" value="three" {% if prefs.schedule_mode == 'three' %}checked{% endif %}>
+                <span><strong>Three daily briefings</strong><br><span class="hint">07:00 · 13:00 · 19:00</span></span>
+              </label>
+            </div>
+            <div class="form-grid mt-2">
+              <div class="field">
+                <label for="five_slots">Five-slot times (comma separated)</label>
+                <input id="five_slots" name="five_slots" type="text" value="{{ prefs.five_slots | join(', ') }}">
+                <span class="hint">24-hour HH:MM, exactly five times.</span>
+              </div>
+              <div class="field">
+                <label for="three_slots">Three-slot times</label>
+                <input id="three_slots" name="three_slots" type="text" value="{{ prefs.three_slots | join(', ') }}">
+                <span class="hint">24-hour HH:MM, exactly three times.</span>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="mt-2">
+            <legend>Editorial thresholds</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="min_score">Minimum quality score</label>
+                <input id="min_score" name="min_score" type="number" min="0" max="100" step="1" value="{{ prefs.min_score }}">
+                <span class="hint">35 is balanced; 55+ for high-signal only.</span>
+              </div>
+              <div class="field">
+                <label for="max_stories">Maximum stories per briefing</label>
+                <input id="max_stories" name="max_stories" type="number" min="1" max="20" value="{{ prefs.max_stories }}">
+                <span class="hint">Keep 5–8 for readability on WhatsApp.</span>
+              </div>
+              <div class="field">
+                <label for="lookback_hours">Look-back window (hours)</label>
+                <input id="lookback_hours" name="lookback_hours" type="number" min="6" max="72" value="{{ prefs.lookback_hours }}">
+                <span class="hint">Defaults to 18 hours so editions never repeat.</span>
+              </div>
+              <div class="field">
+                <label for="collect_interval_minutes">Collection interval (minutes)</label>
+                <input id="collect_interval_minutes" name="collect_interval_minutes" type="number" min="15" max="360" value="{{ prefs.collect_interval_minutes }}">
+                <span class="hint">Background feed polling, independent of briefings.</span>
+              </div>
+            </div>
+            <div class="check-grid mt-2">
+              <label class="check"><input type="checkbox" name="africa_boost" {% if prefs.africa_boost %}checked{% endif %}><span>Boost African technology stories</span></label>
+              <label class="check"><input type="checkbox" name="email_enabled" {% if prefs.email_enabled %}checked{% endif %}><span>Deliver by email</span></label>
+              <label class="check"><input type="checkbox" name="whatsapp_enabled" {% if prefs.whatsapp_enabled %}checked{% endif %}><span>Deliver by WhatsApp</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="mt-2">
+            <legend>Preferred categories <span class="hint">(none selected = all enabled)</span></legend>
+            <div class="check-grid">
+              {% for category in categories %}
+              <label class="check">
+                <input type="checkbox" name="categories" value="{{ category.slug }}" {% if category.slug in prefs.categories %}checked{% endif %}>
+                <span>{{ category.emoji }} {{ category.name }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+
+          <fieldset class="mt-2">
+            <legend>Regions</legend>
+            <div class="check-grid" style="grid-template-columns:1fr 1fr">
+              <label class="check"><input type="checkbox" name="regions" value="Global" {% if 'Global' in prefs.regions %}checked{% endif %}><span>Global sources</span></label>
+              <label class="check"><input type="checkbox" name="regions" value="Africa" {% if 'Africa' in prefs.regions %}checked{% endif %}><span>African sources</span></label>
+            </div>
+          </fieldset>
+
+          <div class="row mt-2">
+            <button class="btn btn-primary" type="submit">Save settings</button>
+            <span class="tiny muted">Changes apply from the next scheduler heartbeat.</span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="card">
+        <div class="card-head"><div><h2>Active slots</h2><p>Africa/Blantyre</p></div></div>
+        <div class="card-pad">
+          <div class="timeline">
+            {% for slot, label in slots %}
+            <div class="timeline-item">
+              <span class="timeline-time">{{ slot }}</span>
+              <span class="timeline-body"><strong>{{ label }}</strong><em>Daily</em></span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div><h2>Environment status</h2><p>Resolved from the deployment environment</p></div></div>
+        <div class="card-pad stack" style="gap:8px">
+          {% for item in env_summary %}
+          <div class="row" style="justify-content:space-between">
+            <span class="tiny">{{ item.name }}</span>
+            <span class="badge {{ 'badge-sent' if item.ok else 'badge-unconfigured' }}">{{ item.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Recipients ============ -->
+<div class="tab-panel" id="tab-recipients">
+  <div class="grid grid-dash">
+    <section class="card">
+      <div class="card-head"><div><h2>Briefing recipients</h2><p>Primary delivery targets</p></div></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Name</th><th>Channel</th><th>Address</th><th>Enabled</th><th></th></tr></thead>
+          <tbody>
+            {% for recipient in recipients %}
+            <tr>
+              <td>{{ recipient.name }}</td>
+              <td><span class="chip">{{ recipient.channel }}</span></td>
+              <td class="mono tiny">{{ recipient.address }}</td>
+              <td><span class="badge {{ 'badge-sent' if recipient.enabled else 'badge-muted' }}">{{ 'enabled' if recipient.enabled else 'disabled' }}</span></td>
+              <td>
+                <form method="post" action="/actions/recipient-delete" style="display:inline" data-confirm="Remove this recipient?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="recipient_id" value="{{ recipient.id }}">
+                  <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-pad">
+        <form method="post" action="/actions/recipient">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="form-grid">
+            <div class="field"><label for="r_name">Name</label><input id="r_name" name="name" type="text" placeholder="Recipient name"></div>
+            <div class="field">
+              <label for="r_channel">Channel</label>
+              <select id="r_channel" name="channel"><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select>
+            </div>
+            <div class="field full"><label for="r_address">Address</label><input id="r_address" name="address" type="text" placeholder="name@example.com or 265994455265"></div>
+          </div>
+          <label class="check mt-2"><input type="checkbox" name="enabled" checked><span>Enabled</span></label>
+          <button class="btn btn-primary mt-2" type="submit">Add recipient</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Primary routing</h2><p>Used by scheduled briefings</p></div></div>
+      <div class="card-pad">
+        <form method="post" action="/actions/preferences">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="schedule_mode" value="{{ prefs.schedule_mode }}">
+          <input type="hidden" name="min_score" value="{{ prefs.min_score }}">
+          <input type="hidden" name="max_stories" value="{{ prefs.max_stories }}">
+          <input type="hidden" name="lookback_hours" value="{{ prefs.lookback_hours }}">
+          <input type="hidden" name="collect_interval_minutes" value="{{ prefs.collect_interval_minutes }}">
+          {% if prefs.email_enabled %}<input type="hidden" name="email_enabled" value="on">{% endif %}
+          {% if prefs.whatsapp_enabled %}<input type="hidden" name="whatsapp_enabled" value="on">{% endif %}
+          {% if prefs.africa_boost %}<input type="hidden" name="africa_boost" value="on">{% endif %}
+          {% for region in prefs.regions %}<input type="hidden" name="regions" value="{{ region }}">{% endfor %}
+          {% for category in prefs.categories %}<input type="hidden" name="categories" value="{{ category }}">{% endfor %}
+          <div class="stack" style="gap:12px">
+            <div class="field"><label for="recipient_name">Recipient display name</label><input id="recipient_name" name="recipient_name" type="text" value="{{ prefs.recipient_name }}"></div>
+            <div class="field"><label for="email_recipient">Email recipient</label><input id="email_recipient" name="email_recipient" type="email" value="{{ prefs.email_recipient }}"></div>
+            <div class="field"><label for="whatsapp_recipient">WhatsApp recipient (E.164 digits)</label><input id="whatsapp_recipient" name="whatsapp_recipient" type="text" value="{{ prefs.whatsapp_recipient }}"></div>
+          </div>
+          <button class="btn btn-primary mt-2" type="submit">Update routing</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ============ Channels ============ -->
+<div class="tab-panel" id="tab-channels">
+  <div class="grid grid-2">
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Email delivery</h2><p>{{ providers.email.provider | upper if providers.email.provider != 'none' else 'Not configured' }}</p></div>
+        <span class="badge {{ 'badge-sent' if providers.email.configured else 'badge-unconfigured' }}">{{ 'Ready' if providers.email.configured else 'Setup needed' }}</span>
+      </div>
+      <div class="card-pad">
+        <dl class="kv">
+          <dt>Provider</dt><dd>{{ providers.email.provider }}</dd>
+          <dt>Sender</dt><dd>{{ providers.email.from or '—' }}</dd>
+          <dt>Status</dt><dd>{{ providers.email.detail }}</dd>
+        </dl>
+        <div class="divider-line"></div>
+        <p class="tiny muted mb-2">Send a real message to prove the credentials work. The result comes straight from the provider.</p>
+        <div class="row">
+          <input type="email" id="test-email-to" value="{{ prefs.email_recipient }}" placeholder="Test recipient" style="max-width:280px">
+          <button class="btn btn-ghost btn-sm" type="button" data-test-channel="email" data-target-input="test-email-to">Send test email</button>
+        </div>
+        {% if not providers.email.configured %}
+        <div class="callout warn mt-2">
+          <strong>Configuration required.</strong> {{ providers.email.detail }}
+          See <code class="mono">docs/DEPLOYMENT.md</code> for Gmail App Password, Brevo and SendGrid steps.
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div><h2>WhatsApp Cloud API</h2><p>{{ 'Official Meta Business Platform' if providers.whatsapp.configured else 'Not configured' }}</p></div>
+        <span class="badge {{ 'badge-sent' if providers.whatsapp.configured and providers.whatsapp.opt_in_confirmed else 'badge-unconfigured' }}">{{ 'Ready' if providers.whatsapp.configured and providers.whatsapp.opt_in_confirmed else 'Setup needed' }}</span>
+      </div>
+      <div class="card-pad">
+        <dl class="kv">
+          <dt>Phone number ID</dt><dd class="mono">{{ providers.whatsapp.phone_number_id or '—' }}</dd>
+          <dt>Opt-in</dt><dd>{{ 'Confirmed' if providers.whatsapp.opt_in_confirmed else 'Not confirmed' }}</dd>
+          <dt>Template</dt><dd>{{ providers.whatsapp.template or 'Plain text only' }}</dd>
+          <dt>Status</dt><dd>{{ providers.whatsapp.detail }}</dd>
+        </dl>
+        <div class="divider-line"></div>
+        <p class="tiny muted mb-2">Sends a single live test message. Requires recipient opt-in confirmation.</p>
+        <div class="row">
+          <input type="text" id="test-wa-to" value="{{ prefs.whatsapp_recipient }}" placeholder="265…" style="max-width:220px">
+          <button class="btn btn-ghost btn-sm" type="button" data-test-channel="whatsapp" data-target-input="test-wa-to">Send test message</button>
+        </div>
+        <div class="callout mt-2">
+          Only the official Cloud API is used. No unofficial WhatsApp automation, which risks account bans and violates Meta policy.
+          Messaging outside the 24-hour customer service window requires an approved template.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card mt-2">
+    <div class="card-head"><div><h2>Why "unconfigured" is not "sent"</h2></div></div>
+    <div class="card-pad">
+      <p class="tiny muted" style="max-width:900px">
+        The agent never reports a delivery as successful unless the provider returns a positive acknowledgement — an SMTP 2xx acceptance,
+        a SendGrid 2xx with message ID, or a Meta WhatsApp message ID. When credentials are absent, the delivery record is stored as
+        <span class="badge badge-unconfigured">unconfigured</span> with the exact missing variables, and the administrator receives a failure alert.
+        Transient errors are retried with exponential backoff; permanent errors (invalid token, un-opted-in number) surface immediately.
+      </p>
+    </div>
+  </section>
+</div>
+
+<!-- ============ Security ============ -->
+<div class="tab-panel" id="tab-security">
+  <div class="grid grid-dash">
+    <section class="card">
+      <div class="card-head"><div><h2>Your account</h2><p>{{ user.email }} · {{ user.role }}</p></div></div>
+      <div class="card-pad">
+        <form method="post" action="/actions/account">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="stack" style="gap:12px">
+            <div class="field"><label for="acc_name">Display name</label><input id="acc_name" name="name" type="text" value="{{ user.name }}"></div>
+            <div class="field"><label for="cur_pw">Current password</label><input id="cur_pw" name="current_password" type="password" autocomplete="current-password"></div>
+            <div class="form-grid">
+              <div class="field"><label for="new_pw">New password</label><input id="new_pw" name="new_password" type="password" autocomplete="new-password"><span class="hint">10+ characters, letters and digits.</span></div>
+              <div class="field"><label for="confirm_pw">Confirm new password</label><input id="confirm_pw" name="confirm_password" type="password" autocomplete="new-password"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary mt-2" type="submit">Update account</button>
+        </form>
+      </div>
+    </section>
+
+    <div class="stack">
+      {% if user.is_admin %}
+      <section class="card">
+        <div class="card-head"><div><h2>Team access</h2><p>Role-based access control</p></div></div>
+        <div class="card-pad">
+          <div class="timeline">
+            {% for member in users %}
+            <div class="timeline-item">
+              <span class="timeline-body">
+                <strong>{{ member.name }} <span class="badge badge-muted">{{ member.role }}</span> {% if not member.is_active %}<span class="badge badge-failed">inactive</span>{% endif %}</strong>
+                <em>{{ member.email }} · last login {{ member.last_login_at.strftime('%d %b %H:%M') if member.last_login_at else 'never' }}</em>
+              </span>
+              <span class="spacer"></span>
+              <form method="post" action="/actions/user" style="display:inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="user_id" value="{{ member.id }}">
+                <input type="hidden" name="action" value="revoke_sessions">
+                <button class="btn btn-ghost btn-sm" type="submit">Revoke</button>
+              </form>
+              {% if member.id != user.id %}
+              <form method="post" action="/actions/user" style="display:inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="user_id" value="{{ member.id }}">
+                <input type="hidden" name="action" value="deactivate">
+                <button class="btn btn-ghost btn-sm" type="submit">{{ 'Deactivate' if member.is_active else 'Activate' }}</button>
+              </form>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div class="divider-line"></div>
+          <form method="post" action="/actions/user-create">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-grid">
+              <div class="field"><label for="u_name">Name</label><input id="u_name" name="name" type="text" required></div>
+              <div class="field"><label for="u_email">Email</label><input id="u_email" name="email" type="email" required></div>
+              <div class="field"><label for="u_pw">Temporary password</label><input id="u_pw" name="password" type="password" required></div>
+              <div class="field"><label for="u_role">Role</label>
+                <select id="u_role" name="role"><option value="editor">Editor</option><option value="viewer">Viewer</option><option value="admin">Administrator</option></select>
+              </div>
+            </div>
+            <button class="btn btn-primary mt-2" type="submit">Create account</button>
+          </form>
+        </div>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <div class="card-head"><div><h2>Security posture</h2></div></div>
+        <div class="card-pad stack" style="gap:8px">
+          <div class="row" style="justify-content:space-between"><span class="tiny">Session cookies</span><span class="badge {{ 'badge-sent' if env_map['Session cookies'].ok else 'badge-unconfigured' }}">{{ env_map['Session cookies'].label }}</span></div>
+          <div class="row" style="justify-content:space-between"><span class="tiny">Secret key</span><span class="badge {{ 'badge-sent' if env_map['Secret key'].ok else 'badge-unconfigured' }}">{{ env_map['Secret key'].label }}</span></div>
+          <div class="row" style="justify-content:space-between"><span class="tiny">Login throttling</span><span class="badge badge-sent">Active (10 per 5 min per IP)</span></div>
+          <div class="row" style="justify-content:space-between"><span class="tiny">CSRF protection</span><span class="badge badge-sent">All state-changing forms</span></div>
+          <div class="row" style="justify-content:space-between"><span class="tiny">Prompt-injection guard</span><span class="badge badge-sent">Untrusted content fenced</span></div>
+          <div class="row" style="justify-content:space-between"><span class="tiny">Audit log</span><span class="badge badge-sent">Every privileged action</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Automation API ============ -->
+<div class="tab-panel" id="tab-tokens">
+  <div class="grid grid-dash">
+    <section class="card">
+      <div class="card-head"><div><h2>Machine tokens</h2><p>For external cron schedulers</p></div></div>
+      <div class="card-pad">
+        <p class="tiny muted mb-2">
+          If your host cannot keep the in-process scheduler alive (for example a serverless deployment), call
+          <code class="mono">POST {{ request.base_url }}api/v1/trigger/collect_deliver</code> every minute from an external cron with
+          <code class="mono">Authorization: Bearer &lt;token&gt;</code>. The endpoint is idempotent per slot, so overlapping calls cannot double-send.
+        </p>
+        {% if user.is_admin %}
+        <form method="post" action="/actions/token">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="action" value="create">
+          <div class="row">
+            <input name="label" type="text" placeholder="Token label" value="External scheduler" style="max-width:240px">
+            <button class="btn btn-primary btn-sm" type="submit">Create token</button>
+          </div>
+        </form>
+        <div class="callout mt-2" style="margin-top:18px">
+          <strong>Copy the token immediately.</strong> A newly created token is shown once in the confirmation banner at the top of the dashboard;
+          the list below only shows a masked preview. Tokens can be revoked at any time.
+        </div>
+        <div class="table-wrap mt-2">
+          <table class="data">
+            <thead><tr><th>Label</th><th>Token</th><th>Status</th><th>Last used</th><th></th></tr></thead>
+            <tbody>
+              {% for record in tokens %}
+              <tr>
+                <td>{{ record.label }}</td>
+                <td class="mono tiny">{{ record.token[:6] }}…{{ record.token[-3:] }}</td>
+                <td><span class="badge {{ 'badge-sent' if record.active else 'badge-muted' }}">{{ 'active' if record.active else 'revoked' }}</span></td>
+                <td class="tiny muted">{{ record.last_used_at.strftime('%d %b %H:%M') if record.last_used_at else 'never' }}</td>
+                <td>
+                  {% if record.active %}
+                  <form method="post" action="/actions/token" style="display:inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="revoke">
+                    <input type="hidden" name="token_id" value="{{ record.id }}">
+                    <button class="btn btn-danger btn-sm" type="submit">Revoke</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+              {% if not tokens %}<tr><td colspan="5" class="tiny muted">No automation tokens yet.</td></tr>{% endif %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="callout">Administrator role required to manage automation tokens.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Available endpoints</h2></div></div>
+      <div class="card-pad stack" style="gap:10px">
+        <div><span class="badge badge-sent">GET</span> <code class="mono">/healthz</code><p class="tiny muted">Liveness probe, no auth.</p></div>
+        <div><span class="badge badge-sent">GET</span> <code class="mono">/api/health</code><p class="tiny muted">Component and provider status.</p></div>
+        <div><span class="badge badge-medium">POST</span> <code class="mono">/api/v1/trigger/slot</code><p class="tiny muted">Runs any due slot (idempotent). Recommended for cron.</p></div>
+        <div><span class="badge badge-medium">POST</span> <code class="mono">/api/v1/trigger/collect</code><p class="tiny muted">Collect and enrich only.</p></div>
+        <div><span class="badge badge-medium">POST</span> <code class="mono">/api/v1/trigger/deliver</code><p class="tiny muted">Compose and deliver a briefing only.</p></div>
+        <div><span class="badge badge-medium">POST</span> <code class="mono">/api/v1/trigger/collect_deliver</code><p class="tiny muted">Full pipeline, used by simple cron jobs.</p></div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

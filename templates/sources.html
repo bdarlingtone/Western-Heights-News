@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Sources{% endblock %}
+{% block heading %}News sources{% endblock %}
+{% block subheading %}{{ sources | length }} feed(s) monitored · credibility weights drive ranking{% endblock %}
+
+{% block content %}
+<div class="grid grid-dash">
+  <section class="card">
+    <div class="card-head" style="flex-wrap:wrap">
+      <form method="get" action="/sources" class="row" style="gap:8px">
+        <input type="search" name="q" value="{{ q }}" placeholder="Search sources…" style="max-width:220px">
+        <select name="region" style="max-width:140px">
+          <option value="">All regions</option>
+          <option value="Africa" {% if region == 'Africa' %}selected{% endif %}>Africa</option>
+          <option value="Global" {% if region == 'Global' %}selected{% endif %}>Global</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" type="submit">Filter</button>
+      </form>
+      <span class="tiny muted">{{ sources | selectattr('enabled') | list | length }} enabled</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr><th>Source</th><th>Category</th><th>Region</th><th>Trust</th><th>Health</th><th>Last success</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for source in sources %}
+          <tr>
+            <td class="title-cell">
+              <strong>{{ source.name }}</strong>
+              <span class="mono truncate" style="display:block;max-width:320px">{{ source.feed_url }}</span>
+            </td>
+            <td><span class="chip">{{ source.category }}</span></td>
+            <td>{% if source.region == 'Africa' %}<span class="badge badge-africa">Africa</span>{% else %}<span class="tiny muted">Global</span>{% endif %}</td>
+            <td><span class="mono">{{ source.credibility | int }}</span></td>
+            <td>
+              {% set h = health[source.id] %}
+              <span class="badge {{ 'badge-sent' if h == 'healthy' else ('badge-failed' if h in ['down','degraded'] else 'badge-muted') }}">{{ h }}</span>
+              {% if source.last_error %}<br><span class="tiny" style="color:#b91c1c">{{ source.last_error | truncate(40) }}</span>{% endif %}
+            </td>
+            <td class="tiny muted" style="white-space:nowrap">{{ format_local(source.last_success_at, '%d %b %H:%M') if source.last_success_at else '—' }}</td>
+            <td style="white-space:nowrap">
+              <form method="post" action="/actions/source" style="display:inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="action" value="toggle">
+                <input type="hidden" name="source_id" value="{{ source.id }}">
+                <button class="btn btn-ghost btn-sm" type="submit">{{ 'Disable' if source.enabled else 'Enable' }}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if not sources %}
+      <div class="empty-state"><span class="glyph">◎</span><h3>No sources match</h3><p>Adjust the filter or add a new feed using the form beside this table.</p></div>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><div><h2>Add or edit a source</h2><p>Any valid RSS or Atom feed</p></div></div>
+      <div class="card-pad">
+        <form method="post" action="/actions/source">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="action" value="save">
+          <div class="stack" style="gap:12px">
+            <div class="field">
+              <label for="feed_url">Feed URL</label>
+              <input id="feed_url" name="feed_url" type="text" required placeholder="https://example.com/feed/ or techcrunch.com">
+              <span class="hint">RSS/Atom feed URL. A bare domain is resolved to its known feed when available.</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button" data-test-source="feed_url">Test feed</button>
+            <div class="field">
+              <label for="name">Publication name</label>
+              <input id="name" name="name" type="text" placeholder="e.g. TechCabal">
+            </div>
+            <div class="field">
+              <label for="website_url">Website</label>
+              <input id="website_url" name="website_url" type="url" placeholder="https://example.com/">
+            </div>
+            <div class="form-grid" style="gap:12px">
+              <div class="field">
+                <label for="category">Primary category</label>
+                <select id="category" name="category">
+                  {% for category in categories %}
+                  <option value="{{ category.slug }}">{{ category.emoji }} {{ category.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label for="region">Region</label>
+                <select id="region" name="region">
+                  <option value="Global">Global</option>
+                  <option value="Africa">Africa</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="credibility">Credibility (0–100)</label>
+              <input id="credibility" name="credibility" type="number" min="0" max="100" value="75">
+              <span class="hint">Higher values raise a story's ranking. 90+ for primary sources and wire services.</span>
+            </div>
+            <button class="btn btn-primary" type="submit">Save source</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Source health guide</h2></div></div>
+      <div class="card-pad stack" style="gap:8px">
+        <p class="tiny"><span class="badge badge-sent">healthy</span> Fetched successfully within 48 hours.</p>
+        <p class="tiny"><span class="badge badge-failed">degraded</span> Two consecutive failures — will retry automatically.</p>
+        <p class="tiny"><span class="badge badge-failed">down</span> Five or more failures. Check the URL or the outlet's feed status.</p>
+        <p class="tiny"><span class="badge badge-muted">stale</span> No successful fetch in 48 hours.</p>
+        <div class="callout warn">Regional outlets without stable feeds (e.g. some Malawian outlets) should only be added once a working feed URL is confirmed with the Test button.</div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

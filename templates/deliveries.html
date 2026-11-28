@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Deliveries{% endblock %}
+{% block heading %}Delivery records{% endblock %}
+{% block subheading %}{{ total }} attempt(s) · a channel is only "sent" when the provider acknowledges it{% endblock %}
+
+{% block top_actions %}
+<a class="btn btn-ghost btn-sm" href="/exports/deliveries.csv">⤓ Export CSV</a>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-head" style="flex-wrap:wrap">
+    <form method="get" action="/deliveries" class="row" style="gap:8px">
+      <select name="channel" style="max-width:150px">
+        <option value="">All channels</option>
+        <option value="email" {% if channel == 'email' %}selected{% endif %}>Email</option>
+        <option value="whatsapp" {% if channel == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
+      </select>
+      <select name="status" style="max-width:170px">
+        <option value="">All statuses</option>
+        {% for status_option in ['sent', 'failed', 'unconfigured', 'skipped', 'sending'] %}
+        <option value="{{ status_option }}" {% if status == status_option %}selected{% endif %}>{{ status_option }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-ghost btn-sm" type="submit">Filter</button>
+      {% if status or channel %}<a class="btn btn-ghost btn-sm" href="/deliveries">Reset</a>{% endif %}
+    </form>
+    <div class="row" style="gap:6px">
+      <span class="badge badge-sent">sent = provider accepted</span>
+      <span class="badge badge-unconfigured">unconfigured = credentials missing</span>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr><th>#</th><th>Channel</th><th>Recipient</th><th>Status</th><th>Provider</th><th>Message ID</th><th>Attempts</th><th>Sent (CAT)</th><th>Detail</th></tr>
+      </thead>
+      <tbody>
+        {% for delivery in deliveries %}
+        <tr>
+          <td class="mono">{{ delivery.id }}</td>
+          <td><span class="chip">{{ '✉ Email' if delivery.channel == 'email' else '◉ WhatsApp' }}</span></td>
+          <td class="tiny truncate" style="max-width:180px">{{ delivery.recipient }}</td>
+          <td><span class="badge badge-{{ delivery.status }}">{{ delivery.status }}</span></td>
+          <td class="tiny muted">{{ delivery.provider or '—' }}</td>
+          <td class="mono truncate" style="max-width:150px">{{ delivery.provider_message_id or '—' }}</td>
+          <td class="mono">{{ delivery.attempts }}</td>
+          <td class="tiny muted" style="white-space:nowrap">{{ format_local(delivery.sent_at, '%d %b %H:%M') if delivery.sent_at else '—' }}</td>
+          <td class="tiny" style="max-width:260px">
+            {% if delivery.error %}<span style="color:#b91c1c">{{ delivery.error | truncate(110) }}</span>{% endif %}
+            <a href="/briefings/{{ delivery.briefing_id }}" class="tiny">Briefing #{{ delivery.briefing_id }}</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not deliveries %}
+    <div class="empty-state"><span class="glyph">➤</span><h3>No delivery attempts yet</h3><p>Once a briefing is composed and sent, every provider response is recorded here.</p></div>
+    {% endif %}
+  </div>
+  {% if pages > 1 %}
+  <nav class="pagination">
+    {% if page > 1 %}<a href="/deliveries?page={{ current_page - 1 }}&status={{ status }}&channel={{ channel }}">← Prev</a>{% endif %}
+    <span class="current">{{ current_page }}</span><span class="muted">of {{ pages }}</span>
+    {% if page < pages %}<a href="/deliveries?page={{ current_page + 1 }}&status={{ status }}&channel={{ channel }}">Next →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}
