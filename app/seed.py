@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import INSTANCE_DIR, settings
-from app.models import Category, Recipient, Role, Source, User
+from app.models import Category, Recipient, Role, User
 from app.security import hash_password
 from app.services.collector import seed_sources
 from app.sources_seed import BUILTIN_SOURCES, DISCOVERED_SOURCES

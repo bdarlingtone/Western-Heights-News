@@ -8,8 +8,8 @@
   <section class="card">
     <div class="card-head" style="flex-wrap:wrap">
       <form method="get" action="/sources" class="row" style="gap:8px">
-        <input type="search" name="q" value="{{ q }}" placeholder="Search sources…" style="max-width:220px">
-        <select name="region" style="max-width:140px">
+        <input type="search" name="q" value="{{ q }}" aria-label="Search sources" placeholder="Search sources…" style="max-width:220px">
+        <select name="region" aria-label="Filter by region" style="max-width:140px">
           <option value="">All regions</option>
           <option value="Africa" {% if region == 'Africa' %}selected{% endif %}>Africa</option>
           <option value="Global" {% if region == 'Global' %}selected{% endif %}>Global</option>

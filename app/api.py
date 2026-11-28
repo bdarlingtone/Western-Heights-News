@@ -1,24 +1,22 @@
 """HTTP routes: server-rendered dashboard and versioned JSON API."""
 from __future__ import annotations
 
-import asyncio
 import io
 import json
 import logging
 import re
 import secrets
-import zipfile
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
-from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
+from fastapi import APIRouter, Body, Depends, Form, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.config import BASE_DIR, INSTANCE_DIR, settings
+from app.config import BASE_DIR, settings
 from app.database import get_db
 from app.deps import (
     create_session,
@@ -30,7 +28,6 @@ from app.deps import (
     verify_csrf,
 )
 from app.models import (
-    AppSetting,
     Article,
     AuditLog,
     Briefing,
@@ -44,13 +41,11 @@ from app.models import (
     Source,
     User,
     WebhookToken,
-    DEFAULT_PREFERENCES,
     utcnow,
 )
 from app.security import (
     SESSION_COOKIE,
     client_ip,
-    csrf_token,
     ensure_aware,
     hash_password,
     normalise_phone,
@@ -69,7 +64,6 @@ from app.services.pipeline import (
     deliver_briefing,
     collect_and_enrich,
     dashboard_stats,
-    run_scheduled_slot,
 )
 from app.services.preferences import (
     PreferenceError,
@@ -79,16 +73,10 @@ from app.services.preferences import (
     save_preferences,
     slots_for_day,
 )
-from app.services.scoring import classify, score_article
 from app.taxonomy import CATEGORIES, CATEGORY_BY_SLUG, PRIORITY_RULES
 from app.utils import (
-    clamp,
     format_local,
-    format_local_short,
     local_now,
-    strip_html,
-    to_local,
-    utcnow as util_utcnow,
 )
 
 logger = logging.getLogger(__name__)
@@ -975,6 +963,7 @@ def action_user(
     csrf_token_value: str = Form("", alias="csrf_token"),
     user_id: str = Form(""),
     action: str = Form(""),
+    role: str = Form(""),
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -995,8 +984,15 @@ def action_user(
         _audit(db, admin.email, "sessions_revoked", target.email, request)
         return _form_response(request, f"All sessions for {target.email} revoked.", redirect="/settings")
     if action == "role":
-        new_role = request.query_params.get("role", "")
-        return _form_response(request, "Use the role selector", ok=False, redirect="/settings")
+        if role not in {r.value for r in Role}:
+            return _form_response(request, "Unknown role", ok=False, redirect="/settings")
+        if target.id == admin.id:
+            return _form_response(request, "You cannot change your own role", ok=False, redirect="/settings")
+        previous = target.role
+        target.role = role
+        db.commit()
+        _audit(db, admin.email, "user_role", f"{target.email}: {previous} -> {role}", request)
+        return _form_response(request, f"{target.email} is now {role}.", redirect="/settings")
     return _form_response(request, "Unknown action", ok=False, redirect="/settings")
 
 

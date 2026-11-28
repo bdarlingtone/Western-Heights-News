@@ -156,3 +156,74 @@ def test_run_cycle_cli_reports_status():
     )
     assert result.returncode == 0, result.stderr[-800:]
     assert "ok" in result.stdout
+
+
+def test_admin_can_change_member_role(auth_client):
+    from app.database import SessionLocal
+    from app.models import User
+    from app.security import hash_password
+
+    with SessionLocal() as db:
+        if not db.query(User).filter(User.email == "viewer@whn.test").first():
+            db.add(
+                User(
+                    email="viewer@whn.test",
+                    name="Viewer Person",
+                    password_hash=hash_password("ViewerPass123"),
+                    role="viewer",
+                )
+            )
+            db.commit()
+        target_id = db.query(User).filter(User.email == "viewer@whn.test").one().id
+
+    page = auth_client.get("/settings")
+    role_panel = page.text
+    assert f'id="role_{target_id}"' in role_panel
+
+    response = auth_client.post(
+        "/actions/user",
+        data={"csrf_token": _csrf(auth_client), "user_id": str(target_id), "action": "role", "role": "editor"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert "is now editor" in response.text
+
+    with SessionLocal() as db:
+        assert db.get(User, target_id).role == "editor"
+
+
+def test_admin_cannot_change_own_role(auth_client):
+    from app.database import SessionLocal
+    from app.models import User
+
+    with SessionLocal() as db:
+        admin = db.query(User).filter(User.role == "admin").first()
+        admin_id = admin.id
+        before = admin.role
+
+    response = auth_client.post(
+        "/actions/user",
+        data={"csrf_token": _csrf(auth_client), "user_id": str(admin_id), "action": "role", "role": "viewer"},
+        follow_redirects=True,
+    )
+    assert "cannot change your own role" in response.text
+    with SessionLocal() as db:
+        assert db.get(User, admin_id).role == before
+
+
+def test_invalid_role_is_rejected(auth_client):
+    from app.database import SessionLocal
+    from app.models import User
+
+    with SessionLocal() as db:
+        target = db.query(User).filter(User.email == "viewer@whn.test").one()
+        target_id, before = target.id, target.role
+
+    response = auth_client.post(
+        "/actions/user",
+        data={"csrf_token": _csrf(auth_client), "user_id": str(target_id), "action": "role", "role": "superuser"},
+        follow_redirects=True,
+    )
+    assert "Unknown role" in response.text
+    with SessionLocal() as db:
+        assert db.get(User, target_id).role == before

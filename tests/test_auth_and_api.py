@@ -1,7 +1,6 @@
 """Authentication, authorisation, CSRF and API surface tests."""
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
 
 from app.security import hash_password, password_problems, verify_password
 

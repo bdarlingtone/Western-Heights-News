@@ -226,7 +226,7 @@
         <div class="divider-line"></div>
         <p class="tiny muted mb-2">Send a real message to prove the credentials work. The result comes straight from the provider.</p>
         <div class="row">
-          <input type="email" id="test-email-to" value="{{ prefs.email_recipient }}" placeholder="Test recipient" style="max-width:280px">
+          <input type="email" id="test-email-to" aria-label="Send test email to" value="{{ prefs.email_recipient }}" placeholder="Test recipient" style="max-width:280px">
           <button class="btn btn-ghost btn-sm" type="button" data-test-channel="email" data-target-input="test-email-to">Send test email</button>
         </div>
         {% if not providers.email.configured %}
@@ -253,7 +253,7 @@
         <div class="divider-line"></div>
         <p class="tiny muted mb-2">Sends a single live test message. Requires recipient opt-in confirmation.</p>
         <div class="row">
-          <input type="text" id="test-wa-to" value="{{ prefs.whatsapp_recipient }}" placeholder="265…" style="max-width:220px">
+          <input type="text" id="test-wa-to" aria-label="Send test WhatsApp to" value="{{ prefs.whatsapp_recipient }}" placeholder="265…" style="max-width:220px">
           <button class="btn btn-ghost btn-sm" type="button" data-test-channel="whatsapp" data-target-input="test-wa-to">Send test message</button>
         </div>
         <div class="callout mt-2">
@@ -339,6 +339,18 @@
                 <button class="btn btn-ghost btn-sm" type="submit">Revoke</button>
               </form>
               {% if member.id != user.id %}
+              <form method="post" action="/actions/user" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="user_id" value="{{ member.id }}">
+                <input type="hidden" name="action" value="role">
+                <label class="sr-only" for="role_{{ member.id }}">Role for {{ member.email }}</label>
+                <select id="role_{{ member.id }}" name="role" onchange="this.form.submit()">
+                  <option value="admin" {{ 'selected' if member.role == 'admin' }}>Administrator</option>
+                  <option value="editor" {{ 'selected' if member.role == 'editor' }}>Editor</option>
+                  <option value="viewer" {{ 'selected' if member.role == 'viewer' }}>Viewer</option>
+                </select>
+                <noscript><button class="btn btn-ghost btn-sm" type="submit">Save</button></noscript>
+              </form>
               <form method="post" action="/actions/user" style="display:inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <input type="hidden" name="user_id" value="{{ member.id }}">
@@ -397,7 +409,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="action" value="create">
           <div class="row">
-            <input name="label" type="text" placeholder="Token label" value="External scheduler" style="max-width:240px">
+            <input name="label" type="text" aria-label="Automation token label" placeholder="Token label" value="External scheduler" style="max-width:240px">
             <button class="btn btn-primary btn-sm" type="submit">Create token</button>
           </div>
         </form>

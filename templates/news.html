@@ -7,14 +7,14 @@
 <section class="card">
   <div class="card-head" style="flex-wrap:wrap">
     <form method="get" action="/news" class="row" style="gap:8px; flex:1; min-width:240px">
-      <input type="search" name="q" value="{{ q }}" placeholder="Search headlines and summaries…" style="max-width:320px">
-      <select name="category" style="max-width:190px">
+      <input type="search" name="q" value="{{ q }}" aria-label="Search headlines and summaries" placeholder="Search headlines and summaries…" style="max-width:320px">
+      <select name="category" aria-label="Filter by category" style="max-width:190px">
         <option value="">All categories</option>
         {% for slug, meta in category_meta.items() %}
         <option value="{{ slug }}" {% if category == slug %}selected{% endif %}>{{ meta.emoji }} {{ meta.name }}</option>
         {% endfor %}
       </select>
-      <select name="priority" style="max-width:150px">
+      <select name="priority" aria-label="Filter by priority" style="max-width:150px">
         <option value="">All priorities</option>
         {% for priority in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] %}
         <option value="{{ priority }}" {% if priority == priority %}selected{% endif %}>{{ priority }}</option>

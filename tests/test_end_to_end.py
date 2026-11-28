@@ -132,7 +132,6 @@ def integration_stack(monkeypatch):
 
 
 def test_full_pipeline_delivers_verified_briefing(integration_stack, client):
-    base = integration_stack["base"]
 
     # 1. COLLECT + VERIFY
     collect = asyncio.run(collect_and_enrich(trigger="e2e"))

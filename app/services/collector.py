@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.models import Article, Source
 from app.services.dedupe import canonical_url, find_duplicate, fingerprint, url_hash
 from app.services.scoring import classify, score_article
-from app.utils import clamp, ensure_utc, sha256_hex, strip_html, utcnow
+from app.utils import clamp, ensure_utc, strip_html, utcnow
 
 logger = logging.getLogger(__name__)
 

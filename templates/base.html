@@ -24,30 +24,30 @@
 
       <nav class="nav" aria-label="Primary">
         <p class="nav-label">Operations</p>
-        <a href="/dashboard" class="nav-item {% if page == 'dashboard' %}active{% endif %}">
+        <a href="/dashboard" class="nav-item {% if page == 'dashboard' %}active{% endif %}" {% if page == 'dashboard' %}aria-current="page"{% endif %}>
           <span class="nav-icon">▦</span> Overview
         </a>
-        <a href="/news" class="nav-item {% if page == 'news' %}active{% endif %}">
+        <a href="/news" class="nav-item {% if page == 'news' %}active{% endif %}" {% if page == 'news' %}aria-current="page"{% endif %}>
           <span class="nav-icon">◫</span> Newsroom
         </a>
-        <a href="/briefings" class="nav-item {% if page == 'briefings' %}active{% endif %}">
+        <a href="/briefings" class="nav-item {% if page == 'briefings' %}active{% endif %}" {% if page == 'briefings' %}aria-current="page"{% endif %}>
           <span class="nav-icon">✦</span> Briefings
         </a>
-        <a href="/deliveries" class="nav-item {% if page == 'deliveries' %}active{% endif %}">
+        <a href="/deliveries" class="nav-item {% if page == 'deliveries' %}active{% endif %}" {% if page == 'deliveries' %}aria-current="page"{% endif %}>
           <span class="nav-icon">➤</span> Deliveries
         </a>
 
         <p class="nav-label">Configuration</p>
-        <a href="/sources" class="nav-item {% if page == 'sources' %}active{% endif %}">
+        <a href="/sources" class="nav-item {% if page == 'sources' %}active{% endif %}" {% if page == 'sources' %}aria-current="page"{% endif %}>
           <span class="nav-icon">◎</span> Sources
         </a>
-        <a href="/categories" class="nav-item {% if page == 'categories' %}active{% endif %}">
+        <a href="/categories" class="nav-item {% if page == 'categories' %}active{% endif %}" {% if page == 'categories' %}aria-current="page"{% endif %}>
           <span class="nav-icon">▤</span> Categories
         </a>
-        <a href="/settings" class="nav-item {% if page == 'settings' %}active{% endif %}">
+        <a href="/settings" class="nav-item {% if page == 'settings' %}active{% endif %}" {% if page == 'settings' %}aria-current="page"{% endif %}>
           <span class="nav-icon">⚙</span> Settings
         </a>
-        <a href="/logs" class="nav-item {% if page == 'logs' %}active{% endif %}">
+        <a href="/logs" class="nav-item {% if page == 'logs' %}active{% endif %}" {% if page == 'logs' %}aria-current="page"{% endif %}>
           <span class="nav-icon">≡</span> Execution log
         </a>
       </nav>

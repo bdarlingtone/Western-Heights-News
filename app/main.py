@@ -3,21 +3,17 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import secrets
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import func, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app.api import api_router, router as dashboard_router
 from app.config import BASE_DIR, INSTANCE_DIR, settings
-from app.database import SessionLocal, get_db, init_db
+from app.database import SessionLocal, init_db
 from app.seed import bootstrap
-from app.services.notify import mask_recipient
 from app.utils import utcnow
 
 logging.basicConfig(

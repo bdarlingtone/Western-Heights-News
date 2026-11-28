@@ -3,15 +3,14 @@ idempotent slots and restart recovery."""
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import pytest
 
 from app.database import SessionLocal
-from app.models import Article, Briefing, Delivery, DeliverySlot, JobRun
+from app.models import Article, Briefing, DeliverySlot, JobRun
 from app.services.composer import compose_briefing, select_articles
 from app.services.pipeline import deliver_briefing, run_scheduled_slot, slot_key_for
-from app.utils import utcnow
 from tests.conftest import make_article
 
 

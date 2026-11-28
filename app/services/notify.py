@@ -161,8 +161,10 @@ def _sendgrid_send(to: str, subject: str, html: str, text: str) -> SendResult:
             retryable=response.status_code >= 500 or response.status_code == 429,
         )
     except Exception as exc:  # SDK raises various exception types
-        retryable = "429" in str(exc) or "5" in str(exc)[:1]
-        return SendResult(False, provider, "failed", detail=f"SendGrid error: {exc}", retryable=True)
+        text = str(exc)
+        # 429 (rate limited) and 5xx are worth retrying; 4xx client errors are not.
+        retryable = "429" in text or any(code in text for code in ("500", "502", "503", "504"))
+        return SendResult(False, provider, "failed", detail=f"SendGrid error: {text}", retryable=retryable)
 
 
 def send_email_once(to: str, subject: str, html: str, text: str) -> SendResult:

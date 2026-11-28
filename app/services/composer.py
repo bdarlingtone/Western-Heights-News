@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import secrets
 from datetime import datetime, timedelta
-from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
@@ -12,8 +11,6 @@ from sqlalchemy.orm import Session
 from app.config import BASE_DIR, settings
 from app.models import Article, Briefing
 from app.services.ai import draft_briefing_intro
-from app.services.dedupe import find_duplicate
-from app.services.preferences import active_slots
 from app.services.scoring import decayed_score, priority_rank
 from app.taxonomy import CATEGORY_BY_SLUG
 from app.utils import (

@@ -26,7 +26,6 @@ from app.utils import (
     ensure_utc,
     extract_urls,
     first_sentences,
-    normalise_title,
     strip_html,
     utcnow,
 )

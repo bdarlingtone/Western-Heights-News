@@ -8,7 +8,7 @@
   <section class="card">
     <div class="card-head" style="flex-wrap:wrap">
       <form method="get" action="/logs" class="row" style="gap:8px">
-        <select name="job" style="max-width:180px">
+        <select name="job" aria-label="Filter by job type" style="max-width:180px">
           <option value="">All jobs</option>
           {% for job_name in ['collect', 'deliver', 'cleanup'] %}
           <option value="{{ job_name }}" {% if job == job_name %}selected{% endif %}>{{ job_name | capitalize }}</option>
