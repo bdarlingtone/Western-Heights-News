@@ -176,7 +176,7 @@ Recommended alert rules:
 ## Release checklist
 
 ```bash
-.venv/bin/python -m pytest tests -q                 # 65 tests
+.venv/bin/python -m pytest tests -q                 # 79 tests
 .venv/bin/python -m compileall -q app scripts        # syntax/import sanity
 .venv/bin/python scripts/backup_db.py --verify       # backup before deploy
 .venv/bin/python scripts/verify_delivery.py          # after deploy
