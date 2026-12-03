@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Newsroom{% endblock %}
+{% block heading %}Newsroom{% endblock %}
+{% block subheading %}{{ total }} articles collected · scored, deduplicated and ranked{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-head" style="flex-wrap:wrap">
+    <form method="get" action="/news" class="row" style="gap:8px; flex:1; min-width:240px">
+      <input type="search" name="q" value="{{ q }}" aria-label="Search headlines and summaries" placeholder="Search headlines and summaries…" style="max-width:320px">
+      <select name="category" aria-label="Filter by category" style="max-width:190px">
+        <option value="">All categories</option>
+        {% for slug, meta in category_meta.items() %}
+        <option value="{{ slug }}" {% if category == slug %}selected{% endif %}>{{ meta.emoji }} {{ meta.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="priority" aria-label="Filter by priority" style="max-width:150px">
+        <option value="">All priorities</option>
+        {% for priority in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] %}
+        <option value="{{ priority }}" {% if priority == priority %}selected{% endif %}>{{ priority }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-ghost btn-sm" type="submit">Filter</button>
+      {% if q or category or priority %}<a class="btn btn-ghost btn-sm" href="/news">Reset</a>{% endif %}
+    </form>
+    <form method="post" action="/actions/collect">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="redirect" value="/news">
+      <button class="btn btn-primary btn-sm" type="submit">↻ Collect now</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th style="width:56px">Score</th>
+          <th>Story</th>
+          <th>Category</th>
+          <th>Priority</th>
+          <th>Source</th>
+          <th>Published</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for article in articles %}
+        <tr>
+          <td>
+            <div class="score-ring" style="--pct: {{ article.score }}" data-score="{{ article.score | int }}"></div>
+          </td>
+          <td class="title-cell">
+            <strong><a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a></strong>
+            <span>{{ (article.editorial or {}).get('summary', article.summary_raw) | truncate(130) }}</span>
+          </td>
+          <td>
+            <span class="chip">{{ category_meta.get(article.category, {}).get('emoji', '📰') }} {{ category_meta.get(article.category, {}).get('name', article.category) | truncate(18) }}</span>
+          </td>
+          <td><span class="badge badge-{{ article.priority | lower }}">{{ article.priority }}</span></td>
+          <td>
+            <span class="tiny">{{ article.source.name if article.source else '—' }}</span>
+            {% if article.source and article.source.region == 'Africa' %}<br><span class="badge badge-africa" style="margin-top:3px">Africa</span>{% endif %}
+          </td>
+          <td class="tiny muted" style="white-space:nowrap">{{ article.published_at.strftime('%d %b %H:%M') if article.published_at else '—' }}</td>
+          <td>
+            {% set status = (article.verification or {}).get('status', 'unverified') %}
+            <span class="badge {{ 'badge-sent' if status == 'confirmed' else ('badge-pending' if status == 'needs_review' else 'badge-medium') }}">{{ status | replace('_', ' ') }}</span>
+            {% if article.used_count %}<br><span class="tiny muted">used {{ article.used_count }}×</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not articles %}
+    <div class="empty-state">
+      <span class="glyph">◫</span>
+      <h3>No articles match this filter</h3>
+      <p>Adjust the filters, or run a collection pass to pull fresh reporting from the monitored sources.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if pages > 1 %}
+  <nav class="pagination" aria-label="Pagination">
+    {% if current_page > 1 %}<a href="/news?page={{ current_page - 1 }}&q={{ q | urlencode }}&category={{ category }}&priority={{ priority }}">← Prev</a>{% endif %}
+    <span class="current">{{ current_page }}</span>
+    <span class="muted">of {{ pages }}</span>
+    {% if current_page < pages %}<a href="/news?page={{ current_page + 1 }}&q={{ q | urlencode }}&category={{ category }}&priority={{ priority }}">Next →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Briefings{% endblock %}
+{% block heading %}Briefings{% endblock %}
+{% block subheading %}{{ total }} editions composed · every delivery verified by provider response{% endblock %}
+
+{% block top_actions %}
+<form method="post" action="/actions/deliver">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="redirect" value="/briefings">
+  <input type="hidden" name="channels" value="email,whatsapp">
+  <button class="btn btn-primary btn-sm" type="submit">➤ Compose &amp; send</button>
+</form>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Briefing</th>
+          <th>Edition</th>
+          <th>Stories</th>
+          <th>Status</th>
+          <th>Email</th>
+          <th>WhatsApp</th>
+          <th>Created (CAT)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for briefing in briefings %}
+        {% set email = briefing.deliveries | selectattr('channel', 'equalto', 'email') | list | sort(attribute='id') %}
+        {% set wa = briefing.deliveries | selectattr('channel', 'equalto', 'whatsapp') | list | sort(attribute='id') %}
+        <tr>
+          <td><span class="mono">{{ briefing.reference }}</span></td>
+          <td class="title-cell">
+            <strong>{{ briefing.kind }}</strong>
+            <span>{{ briefing.subject | truncate(70) }}</span>
+          </td>
+          <td>{{ briefing.story_count }}</td>
+          <td><span class="badge badge-{{ briefing.status }}">{{ briefing.status }}</span></td>
+          <td>
+            {% if email %}
+              <span class="badge badge-{{ email[-1].status }}">{{ email[-1].status }}</span>
+            {% else %}<span class="tiny muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if wa %}
+              <span class="badge badge-{{ wa[-1].status }}">{{ wa[-1].status }}</span>
+            {% else %}<span class="tiny muted">—</span>{% endif %}
+          </td>
+          <td class="tiny muted" style="white-space:nowrap">{{ format_local(briefing.created_at, '%d %b %H:%M') }}</td>
+          <td><a class="btn btn-ghost btn-sm" href="/briefings/{{ briefing.id }}">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not briefings %}
+    <div class="empty-state">
+      <span class="glyph">✦</span>
+      <h3>No briefings yet</h3>
+      <p>The first scheduled edition will appear here automatically, or compose one now with the button above.</p>
+    </div>
+    {% endif %}
+  </div>
+  {% if pages > 1 %}
+  <nav class="pagination">
+    {% if page > 1 %}<a href="/briefings?page={{ current_page - 1 }}">← Prev</a>{% endif %}
+    <span class="current">{{ current_page }}</span><span class="muted">of {{ pages }}</span>
+    {% if page < pages %}<a href="/briefings?page={{ current_page + 1 }}">Next →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

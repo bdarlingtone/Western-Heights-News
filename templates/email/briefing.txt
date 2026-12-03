@@ -1,0 +1,55 @@
+{{ kind | upper }}
+{{ '=' * (kind | length) }}
+
+{% if is_demo %}!!! DEMONSTRATION DATASET — these summaries are demo data, not live reporting. !!!
+{% endif %}{% if greeting %}{{ greeting }}, {{ recipient_name }}.{% else %}Hello {{ recipient_name }}.{% endif %}
+
+{{ intro }}
+
+{% if is_daily_digest and digest_rows %}
+TODAY AT A GLANCE
+{% for row in digest_rows %}
+  {{ row.time }}  {{ row.kind }} — {{ row.stories }} stories
+        {{ row.headlines | join(' · ') }}
+{% endfor %}
+
+{% endif %}
+{% if not stories %}
+No major verified developments were published in this window. The next briefing
+will follow automatically. No filler content is ever generated.
+{% endif %}
+{% for section in sections %}
+--------------------------------------------------------------------------
+{{ section.name | upper }}
+--------------------------------------------------------------------------
+{% for story in section.stories %}
+[{{ story.priority }}] {{ story.headline }}
+
+{{ story.summary }}
+{% if story.why_it_matters %}
+WHY IT MATTERS
+{{ story.why_it_matters }}
+{% endif %}
+{% if story.implications %}
+IMPLICATION
+{{ story.implications }}
+{% endif %}
+
+Source: {{ story.source }}
+Published: {{ story.published_label }} CAT
+Verification: {{ story.verification_status | replace('_', ' ') }}
+Link: {{ story.url }}
+
+{% endfor %}
+{% endfor %}
+--------------------------------------------------------------------------
+Briefing ID: {{ reference }}
+{{ story_count }} stories · {{ source_count }} publications · {{ critical_count }} critical · {{ african_count }} African
+Generated {{ generated_at.strftime('%d %B %Y') }} at {{ generated_at.strftime('%H:%M') }} {{ timezone_label }}
+{{ app_name }} · Technology & ICT Intelligence Agent
+--------------------------------------------------------------------------
+You are receiving this automated briefing because you subscribed to the
+Western Heights News intelligence service. Manage delivery at:
+{{ base_url }}/dashboard
+
+Unsubscribe: reply to this message with the word UNSUBSCRIBE.

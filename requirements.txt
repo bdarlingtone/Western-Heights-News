@@ -1,0 +1,30 @@
+# Core web framework
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+jinja2==3.1.6
+python-multipart==0.0.20
+itsdangerous==2.2.0
+email-validator==2.2.0
+pydantic==2.11.4
+pydantic-settings==2.9.1
+
+# Database
+SQLAlchemy==2.0.41
+psycopg[binary]==3.2.7
+
+# Collection / extraction
+httpx==0.28.1
+feedparser==6.0.11
+beautifulsoup4==4.13.4
+lxml==5.4.0
+python-dateutil==2.9.0.post0
+rapidfuzz==3.13.0
+
+# Scheduling
+APScheduler==3.11.0
+
+# Providers
+sendgrid==6.12.4
+
+# Testing
+pytest==8.3.5

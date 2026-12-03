@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Execution log{% endblock %}
+{% block heading %}Execution log{% endblock %}
+{% block subheading %}Every agent run, trigger and result — audit trail for {{ total }} job(s){% endblock %}
+
+{% block content %}
+<div class="grid grid-dash">
+  <section class="card">
+    <div class="card-head" style="flex-wrap:wrap">
+      <form method="get" action="/logs" class="row" style="gap:8px">
+        <select name="job" aria-label="Filter by job type" style="max-width:180px">
+          <option value="">All jobs</option>
+          {% for job_name in ['collect', 'deliver', 'cleanup'] %}
+          <option value="{{ job_name }}" {% if job == job_name %}selected{% endif %}>{{ job_name | capitalize }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-ghost btn-sm" type="submit">Filter</button>
+      </form>
+      <span class="tiny muted">Retention: 180 days (configurable)</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>#</th><th>Job</th><th>Trigger</th><th>Status</th><th>Duration</th><th>Started (CAT)</th><th>Detail</th></tr></thead>
+        <tbody>
+          {% for run in runs %}
+          <tr>
+            <td class="mono">{{ run.id }}</td>
+            <td><span class="chip">{{ run.job }}</span></td>
+            <td class="tiny muted truncate" style="max-width:140px">{{ run.trigger }}</td>
+            <td><span class="badge badge-{{ run.status }}">{{ run.status }}</span></td>
+            <td class="mono tiny">{{ run.duration_ms }}ms</td>
+            <td class="tiny muted" style="white-space:nowrap">{{ format_local(run.started_at, '%d %b %H:%M:%S') }}</td>
+            <td class="tiny" style="max-width:300px">{{ run.detail | truncate(130) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if not runs %}
+      <div class="empty-state"><span class="glyph">≡</span><h3>No job runs recorded</h3><p>Collection, briefing and delivery runs will appear here as they execute.</p></div>
+      {% endif %}
+    </div>
+    {% if pages > 1 %}
+    <nav class="pagination">
+      {% if page > 1 %}<a href="/logs?page={{ current_page - 1 }}&job={{ job }}">← Prev</a>{% endif %}
+      <span class="current">{{ current_page }}</span><span class="muted">of {{ pages }}</span>
+      {% if page < pages %}<a href="/logs?page={{ current_page + 1 }}&job={{ job }}">Next →</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><div><h2>Audit trail</h2><p>Who changed what</p></div></div>
+      <div class="card-pad">
+        <div class="timeline">
+          {% for entry in audits %}
+          <div class="timeline-item">
+            <span class="timeline-time" style="width:44px">{{ entry.created_at.strftime('%H:%M') }}</span>
+            <span class="timeline-body">
+              <strong>{{ entry.action | replace('_', ' ') }}</strong>
+              <em>{{ entry.actor }} · {{ entry.ip_address or 'local' }} · {{ entry.detail | truncate(60) }}</em>
+            </span>
+          </div>
+          {% endfor %}
+          {% if not audits %}<p class="tiny muted">No audit events yet.</p>{% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Health endpoints</h2><p>For uptime monitors</p></div></div>
+      <div class="card-pad stack" style="gap:8px">
+        <p class="tiny"><a href="/healthz" class="mono">/healthz</a> — liveness (fast, no auth)</p>
+        <p class="tiny"><a href="/api/health" class="mono">/api/health</a> — full component status</p>
+        <p class="tiny"><a href="/api/v1/summary" class="mono">/api/v1/summary</a> — session-protected metrics</p>
+        <p class="tiny muted">Point your platform's health check at <code class="mono">/healthz</code>. Avoid aggressive polling of the database-backed endpoints.</p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

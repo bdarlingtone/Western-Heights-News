@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Categories{% endblock %}
+{% block heading %}Categories{% endblock %}
+{% block subheading %}Editorial taxonomy powering classification and ranking{% endblock %}
+
+{% block content %}
+<div class="grid grid-3">
+  {% for category in categories %}
+  <section class="card">
+    <div class="card-pad">
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:24px">{{ category.emoji }}</span>
+        <span class="badge {{ 'badge-sent' if category.enabled else 'badge-muted' }}">{{ 'enabled' if category.enabled else 'disabled' }}</span>
+      </div>
+      <h2 style="font-size:15px;margin-top:10px">{{ category.name }}</h2>
+      <p class="tiny muted" style="margin-top:4px;min-height:36px">{{ category.description }}</p>
+      <div class="row" style="justify-content:space-between;margin-top:12px">
+        <span class="tiny muted">{{ counts.get(category.slug, 0) }} article(s) · 7 days</span>
+        <form method="post" action="/actions/category">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="category_id" value="{{ category.id }}">
+          <input type="hidden" name="enabled" value="{{ 'off' if category.enabled else 'on' }}">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ 'Disable' if category.enabled else 'Enable' }}</button>
+        </form>
+      </div>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+
+<section class="card mt-2">
+  <div class="card-head"><div><h2>How classification works</h2><p>Explainable, keyword-weighted scoring</p></div></div>
+  <div class="card-pad">
+    <p class="tiny muted" style="max-width:820px">
+      Each story is scored on credibility (22 points), recency (up to 20), significance including major-company mentions and
+      urgent security language (up to 18), African relevance (up to 14), security implications (up to 9) and category relevance,
+      minus penalties for low-signal content, opinion framing, missing dates or unconfirmed language. Scores of 82+ — or 62+ with
+      actively-exploited security language — are marked <strong>CRITICAL</strong>. Every breakdown is stored with the article so any
+      ranking can be audited.
+    </p>
+    <dl class="kv mt-2" style="max-width:620px">
+      <dt>CRITICAL</dt><dd>Major cybersecurity threats, exploited vulnerabilities, global outages</dd>
+      <dt>HIGH</dt><dd>Industry-shaping announcements, AI breakthroughs, major innovation</dd>
+      <dt>MEDIUM</dt><dd>Relevant product updates, research and industry developments</dd>
+      <dt>LOW</dt><dd>General technology news with limited immediate impact</dd>
+    </dl>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{
+  "name": "Western Heights News — Technology Intelligence",
+  "short_name": "WHN Intel",
+  "description": "Autonomous technology and ICT news intelligence dashboard.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

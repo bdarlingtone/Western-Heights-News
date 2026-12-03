@@ -1,0 +1,80 @@
+# Render blueprint — ONE Docker web service with a persistent disk.
+#
+# Service type is deliberate: "workflows" and "background workers" have no
+# public URL and private services are not internet-reachable, so none of them
+# can serve the dashboard. A web service is the only type that is both public
+# and able to hold the in-process APScheduler loop (Africa/Blantyre).
+#
+# Because the scheduler lives in this process, run exactly one instance:
+# scale vertically, or set ENABLE_SCHEDULER=false and drive slot checks from a
+# Render cron job against /api/v1/trigger/slot?mode=background (see
+# docs/DEPLOYMENT.md §10).
+services:
+  - type: web
+    name: western-heights-news
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # Start command. Omit this to use the Dockerfile CMD, which is identical.
+    # The entrypoint resolves uvicorn from .venv or PATH, normalises a
+    # postgres:// DATABASE_URL from a Render add-on, derives PUBLIC_BASE_URL
+    # from RENDER_EXTERNAL_URL, binds to $PORT and sets forwarded-IP handling
+    # for the proxy. If you switch the service to Render's native Python
+    # runtime instead of Docker, this same command is the correct start command.
+    dockerCommand: bash scripts/entrypoint.sh
+    plan: starter            # the free plan sleeps and cannot run a scheduler
+    region: frankfurt        # closest low-latency region to Malawi on Render
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: whn-data
+      mountPath: /app/instance
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SITE_TIMEZONE
+        value: Africa/Blantyre
+      - key: DATABASE_URL
+        value: sqlite:///./instance/whn.db
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ENABLE_SCHEDULER
+        value: "true"
+      - key: ADMIN_EMAIL
+        value: bdarlingtone@gmail.com
+      - key: ADMIN_PASSWORD
+        sync: false          # set once in the Render dashboard, then change after login
+      - key: DEFAULT_EMAIL_RECIPIENT
+        value: bdarlingtone@gmail.com
+      - key: DEFAULT_WHATSAPP_RECIPIENT
+        value: "265994455265"
+      - key: EMAIL_PROVIDER
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USE_TLS
+        value: "true"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM_ADDRESS
+        sync: false
+      - key: WHATSAPP_PROVIDER
+        value: cloud_api
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_OPT_IN_CONFIRMED
+        value: "false"
+      - key: AI_PROVIDER
+        value: none
+      - key: AI_MODEL
+        value: gpt-4.1-mini
+      - key: AI_API_KEY
+        sync: false

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · {{ app_name }}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M8 21l5-6 4 3 7-9' stroke='%23a7f3d0' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="auth-body">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="brand-mark">WH</span>
+      <span>
+        <strong>Western Heights News</strong>
+        <em>Technology Intelligence</em>
+      </span>
+    </div>
+
+    <h1>Sign in to your dashboard</h1>
+    <p class="sub">Secure access to the Technology &amp; ICT News Intelligence Agent.</p>
+
+    {% if error %}
+    <div class="auth-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/login" autocomplete="on">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" required autocomplete="username" placeholder="you@example.com" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Your password" minlength="1">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" style="margin-top:8px;">Sign in securely</button>
+    </form>
+
+    <p class="auth-foot">
+      Sessions expire after 7 days. Accounts lock for 15 minutes after five failed attempts.<br>
+      Access is rate limited and every sign-in is recorded in the audit log.
+    </p>
+  </div>
+</body>
+</html>
